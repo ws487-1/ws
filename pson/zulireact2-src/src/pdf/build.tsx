@@ -3,11 +3,10 @@
 import { pdf } from '@react-pdf/renderer'
 import { loadCompany, allPages, ch, nation } from '@/lib/data'
 import { N } from '@/lib/legacy'
-import { getTweaks } from '@/lib/tweaks'
 import { ReportDoc } from './report'
 
 const B = import.meta.env.BASE_URL
-export const logoFor = (logo = getTweaks().logo) => (logo === 'new' ? { src: B + 'zuli-logo-03.png', w: 22 * 949 / 300 } : { src: B + 'zuli-logo.png', w: 66 })
+export const logoFor = () => ({ src: B + 'zuli-logo-03.png', w: 22 * 949 / 300 })
 function flagPng(code) {
   return new Promise((ok, no) => {
     const img = new window.Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; c.getContext('2d').drawImage(img, 0, 0, 160, 120); ok(c.toDataURL('image/png')) }
@@ -30,7 +29,7 @@ export async function loadReport(n, filingsN = 25) {
 export async function buildReport(n, opt: any = {}) {
   const { vm, nat } = await loadReport(n, +opt.filingsN || 25)
   const generated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-  const base = location.origin + B, starts = {}, lg = logoFor(opt.logo)
+  const base = location.origin + B, starts = {}, lg = logoFor()
   const doc = (toc) => <ReportDoc vm={vm} nation={nat} logo={lg.src} generated={generated} base={base} pages={starts} toc={toc} opt={{ ...opt, logoW: lg.w }} />
   if (opt.contents !== false) await pdf(doc(null)).toBlob()
   const blob = await pdf(doc({ ...starts })).toBlob()
@@ -46,7 +45,7 @@ export function reportFilename(vm, fmt = 'name-number-date') {
   return `Zuli report – ${name} – ${num} – ${today()}.pdf`
 }
 /* Settings → builder options. */
-export function optsFromTweaks(t = getTweaks()) {
-  return { size: t.repSize, cover: t.repCover === 'on', contents: t.repContents === 'on', figs: t.repFigs === 'on', links: t.repLinks === 'on', outline: t.repOutline === 'on', filingsN: +t.repFilingsN, logo: t.logo,
-    secs: { overview: t.repOverview === 'on', officers: t.repOfficers === 'on', former: t.repFormer === 'on', ownership: t.repOwnership === 'on', charges: t.repCharges === 'on', filings: t.repFilings === 'on', changes: t.repChanges === 'on' } }
-}
+/* Fixed report options (consultation 3): A4, cover, contents, figures, links, PDF outline, latest 25 filings, every
+   section on including former officers. */
+export const REPORT_OPTS = { size: 'A4', cover: true, contents: true, figs: true, links: true, outline: true, filingsN: 25, logo: 'new',
+  secs: { overview: true, officers: true, former: true, ownership: true, charges: true, filings: true, changes: true } }

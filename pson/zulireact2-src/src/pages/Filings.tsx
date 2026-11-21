@@ -62,7 +62,7 @@ export function FilingsPage({ route, n: raw }) {
         <div className="grid gap-1.5"><Label htmlFor="flFrom">From</Label><Input id="flFrom" type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
         <div className="grid gap-1.5"><Label htmlFor="flTo">To</Label><Input id="flTo" type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
         <div className="grid gap-1.5"><Label htmlFor="flQ">Search</Label><Input id="flQ" type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Description or form type" /></div>
-        <div className="flex gap-2"><Button type="submit"><Search />Search</Button>{cat || from || to || text ? <Button variant="ghost" asChild><a href={'#' + path}><X />Clear</a></Button> : null}</div>
+        <div className="flex gap-2"><Button type="submit" variant="outline"><Search />Search</Button>{cat || from || to || text ? <Button variant="ghost" asChild><a href={'#' + path}><X />Clear</a></Button> : null}</div>
       </form>
       {s.loading ? <Rows n={8} /> : !d.items.length ? <p className="text-sm text-muted-foreground">{from || to || text ? 'No filings match these filters.' : 'No filings found.'}</p> : <>
         <FilingTable items={d.items} />

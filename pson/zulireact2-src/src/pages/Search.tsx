@@ -4,7 +4,9 @@ import { Clock, Trash2, X, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Mark, St, Pager, Rows, ErrorCard, PageHead, Section, Muted } from '@/components/z/bits'
+import { Mark, St, Pager, Rows, ErrorCard, PageHead, Section, Muted, Hold } from '@/components/z/bits'
+import { ListFilter, useListFilter, applyListFilter } from '@/components/z/listfilter'
+import { stateInfo, stateOf } from '@/lib/status'
 import { ADV_FIELDS, FilterSummary, useFilters } from '@/components/z/filters'
 import { E, N } from '@/lib/legacy'
 import { ch, isNumber, normNumber, pastedTarget } from '@/lib/data'
@@ -72,19 +74,25 @@ async function run(r) {
   return { rows: res.items.map((d) => <Row key={d.id} kind={d.kind === 'corporate' ? 'company' : 'person'} name={d.name} href={U.disq(d.kind, d.id)} meta={d.description} addr={d.address} />), total: res.total, pager: pg(per, Math.min(res.total, 1000), res.items.length, (p) => '#' + withParams('/search', { q, type: 'disqualified', page: p })) }
 }
 
-/* Recently viewed, full list: latest 10, 'Show 10 more' up to 100; rows can be removed or the list cleared. */
+/* Recently viewed, full list: All / Companies / People tabs, text and status filters like Saved; latest 10, 'Show 10
+   more' up to 100; rows can be removed or the list cleared (with Undo). */
+const isPV = (r) => r.type !== 'company'
 function Viewed() {
   const [l, setL] = useState(viewedList())
   const [n, setN] = useState(10)
+  const f = useListFilter()
   if (!l.length) return null
-  const shown = Math.min(Math.max(n, 10), l.length)
+  const list = applyListFilter(l, f, isPV, (r) => r.name + ' ' + r.id)
+  const shown = Math.min(Math.max(n, 10), list.length)
   const undo = (prev) => ({ label: 'Undo', onClick: () => { saveViewed(prev); setL(prev) } })
   const rm = (k) => { const prev = viewedList(), x = prev.filter((r) => viewKey(r) !== k); saveViewed(x); setL(x); note('Removed from recently viewed', { action: undo(prev) }) }
   const clearAll = () => { const prev = viewedList(); saveViewed([]); setL([]); note('Cleared recently viewed', { action: undo(prev) }) }
+  const stOf = (r) => { if (r.type === 'company') return r.status ? <St label={r.status} colour={r.colour} /> : null; const i = stateInfo(stateOf(r)); return i ? <St label={i.label} colour={i.colour} /> : null }
   return <Section icon={Clock} title="Recently viewed" desc={l.length + ' in this browser'} action={<Button variant="ghost" size="sm" onClick={clearAll}><Trash2 />Clear all</Button>}>
-    <div className="divide-y">{l.slice(0, shown).map((r) => <div className="flex items-center gap-3 py-2.5" key={viewKey(r)}><Mark kind={r.type === 'person' ? 'person' : 'company'} name={r.name} /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={viewHref(r)}>{r.name}</a><span className="text-xs text-muted-foreground">{[r.type === 'company' && 'No. ' + r.id, fmtWhen(r.t) && 'Viewed ' + fmtWhen(r.t)].filter(Boolean).join(' · ')}</span></div>
-      <Button variant="ghost" size="icon-sm" onClick={() => rm(viewKey(r))} aria-label={'Remove ' + r.name + ' from recently viewed'}><X /></Button></div>)}</div>
-    {l.length > shown ? <div className="flex items-center gap-3 text-xs text-muted-foreground"><Button variant="outline" size="sm" onClick={() => setN(shown + 10)}>Show {Math.min(10, l.length - shown)} more</Button>Showing {shown} of {l.length}</div> : null}
+    <div className="grid gap-3"><ListFilter f={f} all={l} label="Search recently viewed" isPerson={isPV} />
+    <Hold k={f.kind + '|' + f.status}>{!list.length ? <Muted>Nothing recently viewed matches.</Muted> : <div className="divide-y z-in" key={f.kind + f.status}>{list.slice(0, shown).map((r) => { const st = stOf(r); return <div className="flex items-center gap-3 py-2.5" key={viewKey(r)}><Mark kind={r.type === 'company' ? 'company' : 'person'} name={r.name} /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={viewHref(r)}>{r.name}</a><span className="text-xs text-muted-foreground">{st}{st ? ' · ' : ''}{[r.type === 'company' && 'No. ' + r.id, fmtWhen(r.t) && 'Viewed ' + fmtWhen(r.t)].filter(Boolean).join(' · ')}</span></div>
+      <Button variant="ghost" size="icon-sm" onClick={() => rm(viewKey(r))} aria-label={'Remove ' + r.name + ' from recently viewed'}><X /></Button></div> })}</div>}</Hold>
+    {list.length > shown ? <div className="flex items-center gap-3 text-xs text-muted-foreground"><Button variant="outline" size="sm" onClick={() => setN(shown + 10)}>Show {Math.min(10, list.length - shown)} more</Button>Showing {shown} of {list.length}</div> : null}</div>
   </Section>
 }
 
@@ -108,19 +116,19 @@ export function SearchPage({ route }) {
   else title = `Results for “${q}”`
   useCrumbs([{ label: 'Search', href: empty ? undefined : '#/search' }].concat(empty ? [] : [{ label: mode === 'advanced' ? 'Filtered' : q }]), [title])
   useEffect(() => setTitle(title), [title])
-  if (empty) return <div className="z-stack"><PageHead title="Search" desc="Search Companies House by company name or number, or by a person's name. Paste a Companies House link or officer ID to jump straight there." action={<Button variant="outline" onClick={filters.open}><SlidersHorizontal />Filters</Button>} /><NoKey /><Viewed /></div>
+  if (empty) return <div className="z-stack"><PageHead title="Search" desc="Search Companies House by company name or number, or by a person's name. Paste a Companies House link or officer ID to jump straight there." /><NoKey /><Viewed /></div>
   const near = mode === 'advanced' ? g('near').trim() : ''
   const town = g('neartown')
   const nearBase = Object.fromEntries(ADV_FIELDS.concat(['near', 'neartown']).map((k) => [k, g(k)]))
   return <div className="z-stack">
-    <PageHead title={title} desc={s.data && s.data.total ? s.data.total.toLocaleString('en-GB') + ' results' : null} action={<Button variant="outline" onClick={filters.open}><SlidersHorizontal />{mode ? 'Edit filters' : 'Filters'}</Button>} />
+    <PageHead title={title} desc={s.data && s.data.total ? s.data.total.toLocaleString('en-GB') + ' results' : s.loading ? '\u00a0' : null} action={<Button variant="outline" onClick={filters.open}><SlidersHorizontal />{mode ? 'Edit filters' : 'Filters'}</Button>} />
     {mode === 'advanced' ? <FilterSummary q={route.q} /> : null}
     {near || !mode ? <div className="flex flex-wrap gap-2">
       {near ? <Tabs value={g('loc') === near ? 'near' : 'uk'} onValueChange={(v) => go(withParams('/search', Object.assign({ mode }, nearBase, { loc: v === 'near' ? near : '' })))}><TabsList aria-label="Area"><TabsTrigger value="uk">Whole UK</TabsTrigger><TabsTrigger value="near">Near {near}{town && town.toUpperCase() !== near.toUpperCase() ? ' (' + town + ')' : ''}</TabsTrigger></TabsList></Tabs> : null}
       {!mode ? <Tabs value={type} onValueChange={(v) => go(withParams('/search', { q, type: v === 'companies' ? '' : v }))}><TabsList aria-label="Result type">{TYPES.map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs> : null}
     </div> : null}
     {s.err ? <ErrorCard e={s.err} /> : <Card><CardContent>{s.loading || jump ? <Rows n={8} /> : s.data.msg ? <Muted>{s.data.msg}</Muted> : <>
-      <div className="divide-y">{s.data.rows}</div>
+      <div className="z-stagger divide-y">{s.data.rows.map((r, i) => <div key={r.key || i} style={{ '--i': i }}>{r}</div>)}</div>
       {s.data.pager ? <Pager {...s.data.pager} total={s.data.total} /> : null}
       {s.data.next ? <div className="flex items-center justify-between pt-2 text-sm text-muted-foreground"><span>Alphabetical list</span><Button variant="outline" size="sm" asChild><a href={s.data.next}>Next</a></Button></div> : null}</>}</CardContent></Card>}
   </div>

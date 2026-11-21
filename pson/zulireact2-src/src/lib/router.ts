@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 // Hash routing (#/company/09446231) so every deep link works on GitHub Pages without a server rewrite.
-const sub = (cb: () => void) => { window.addEventListener('hashchange', cb); return () => window.removeEventListener('hashchange', cb) }
+/* Each route change runs inside a same-document View Transition (when the browser has it and reduced motion is off) so
+   the content area fades out to the background and the new page fades in. CSS in zuli.css (z-main). */
+const canVT = () => typeof document !== 'undefined' && 'startViewTransition' in document && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+if (typeof document !== 'undefined' && canVT()) document.documentElement.classList.add('z-vt')
+const sub = (cb: () => void) => {
+  const h = () => { if (!canVT() || document.visibilityState !== 'visible') { cb(); return } try { (document as any).startViewTransition(() => flushSync(cb)) } catch { cb() } }
+  window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h)
+}
 const snap = () => window.location.hash || '#/'
 export type Route = { path: string; parts: string[]; q: URLSearchParams; key: string }
 export function parse(hash: string): Route {

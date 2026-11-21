@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from 'react'
-import { House, Search, Bookmark, Bell, Settings, SlidersHorizontal, Users, Ban, Moon, Sun, Building2, UserRound, Clock, Palette, ArrowRight } from 'lucide-react'
+import { House, Search, Bookmark, Bell, Settings, SlidersHorizontal, Users, Ban, Moon, Sun, Building2, UserRound, Clock } from 'lucide-react'
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command'
 import { ch } from '@/lib/data'
 import { N } from '@/lib/legacy'
@@ -9,10 +9,10 @@ import { go, withParams, U } from '@/lib/router'
 import { useTweaks } from '@/lib/tweaks'
 
 /* ⌘K palette: live company/people lookup (debounced, 5 each), recently viewed, pages and actions. */
-export function CommandPalette({ open, onOpenChange, openFilters, openXp }) {
+export function CommandPalette({ open, onOpenChange, openFilters }) {
   const [q, setQ] = useState('')
   const [res, setRes] = useState({ co: [], pp: [], loading: false, err: '' })
-  const [tw, setTw] = useTweaks()
+  const [, setTw] = useTweaks()
   const seq = useRef(0)
   useEffect(() => { if (!open) setQ('') }, [open])
   useEffect(() => {
@@ -36,7 +36,6 @@ export function CommandPalette({ open, onOpenChange, openFilters, openXp }) {
   const dark = document.documentElement.classList.contains('dark')
   const acts = [
     ['Filters', 'filters', SlidersHorizontal, openFilters],
-    ['Experimental settings', 'appearance theme', Palette, openXp],
     [dark ? 'Switch to light mode' : 'Switch to dark mode', 'theme dark light', dark ? Sun : Moon, () => setTw('mode', dark ? 'light' : 'dark')],
   ].filter(([l, k]) => m(l) || m(k))
   return <CommandDialog open={open} onOpenChange={onOpenChange} title="Search Zuli" description="Search companies and people, or jump to a page"><Command shouldFilter={false}>

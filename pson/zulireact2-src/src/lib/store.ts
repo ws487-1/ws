@@ -40,7 +40,7 @@ export function toggleSaved(entry) {
 export function restoreSaved(entry) { if (!entry) return; const k = savedKey(entry); const l = saved().filter((x) => savedKey(x) !== k); l.push(entry); l.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt))); lsSet(SLOT.saved, l) }
 export const removeSaved = (k) => lsSet(SLOT.saved, saved().filter((x) => savedKey(x) !== k))
 
-/* Recently viewed: {type, id, name, t}, newest first, at most 100. Hrefs are built for this app's routes. */
+/* Recently viewed: {type, id, name, t, st?, status?, colour?}, newest first, at most 100. Hrefs are built for this app's routes. */
 const VIEW_MAX = 100
 const viewOk = (r) => !!r && typeof r === 'object' && ['company', 'person', 'corporate'].includes(r.type) && typeof r.id === 'string' && !!r.id && typeof r.name === 'string'
 export const viewKey = (r) => (r.type === 'company' ? 'c:' : 'p:') + r.id
@@ -48,6 +48,6 @@ export const viewHref = (r) => (r.type === 'company' ? U.company(r.id) : r.id.st
 export const savedHref = (x) => { if (x.kind !== 'person') return U.company(x.number); const k = String(x.key || ''); if (k.startsWith('psc:')) return U.psc(k.slice(4)); if (k.startsWith('disq:')) return U.disq(/k=corporate/.test(x.href || '') ? 'corporate' : 'natural', k.slice(5)); return U.person(k.replace(/^id:/, '').split(',')) }
 export function saveViewed(l) { try { if (!l.length) localStorage.removeItem(SLOT.viewed); else localStorage.setItem(SLOT.viewed, JSON.stringify(l.slice(0, VIEW_MAX))) } catch { try { localStorage.setItem(SLOT.viewed, JSON.stringify(l.slice(0, 50))) } catch { /* full */ } } }
 export function viewedList() { const raw = lsGet(SLOT.viewed); return (Array.isArray(raw) ? raw.filter(viewOk) : []).slice(0, VIEW_MAX) }
-export function addViewed(type, id, name) { if (!id || !name) return; const e = { type, id: String(id), name: String(name), t: new Date().toISOString() }; saveViewed([e].concat(viewedList().filter((r) => viewKey(r) !== viewKey(e)))) }
+export function addViewed(type, id, name, extra = {}) { if (!id || !name) return; const e = Object.assign({ type, id: String(id), name: String(name), t: new Date().toISOString() }, extra); saveViewed([e].concat(viewedList().filter((r) => viewKey(r) !== viewKey(e)))) }
 export const fmtWhen = (t) => { const d = t ? new Date(t) : null; return d && !isNaN(+d) ? N.fmtDate(t.slice(0, 10)) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '' }
 

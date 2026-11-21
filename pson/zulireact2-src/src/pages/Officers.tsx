@@ -8,12 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ErrorCard, Ini, CoMark, PageHead, Rows, IdLabel } from '@/components/z/bits'
-import { KpiRow, StepChart, YearBars, Timeline, ChangesFeed, LineUps, RANGES, rangeStart, tenure } from '@/components/z/board'
+import { KpiRow, StepChart, Timeline, ChangesFeed, RANGES, rangeStart, tenure } from '@/components/z/board'
 import { N } from '@/lib/legacy'
 import { loadCompany, peekCompany, disqByPn, normNumber } from '@/lib/data'
 import { useLoad, setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
-import { useTweaks } from '@/lib/tweaks'
 import { withParams, U } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
@@ -22,22 +21,21 @@ const VIEWS = [['table', 'Table'], ['timeline', 'Timeline'], ['changes', 'Change
 
 export function OfficersPage({ route, n: raw }) {
   const n = normNumber(decodeURIComponent(raw || ''))
-  const [tw] = useTweaks()
   const s = useLoad(() => loadCompany(n), [n], () => peekCompany(n))
   const vm = s.data && s.data.vm
   const word = vm ? vm.officerWord.many : 'Officers'
   const name = vm ? vm.name : n
   useCrumbs([{ label: 'Companies', href: '#/search' }, { label: name, href: U.company(n) }, { label: word }], [name, word])
   useEffect(() => { setTitle(vm ? word + ' · ' + name : 'Officers') }, [vm])
-  const views = VIEWS.concat(tw.lineups === 'on' ? [['lineups', 'Line-ups']] : [])
-  const qv = route.q.get('view'), view = views.some((v) => v[0] === qv) ? qv : tw.offView
+  const views = VIEWS
+  const qv = route.q.get('view'), view = views.some((v) => v[0] === qv) ? qv : 'timeline'
   const all = vm ? vm.officers.all || [] : []
-  const qr = route.q.get('range'), range = RANGES.some((r) => r[0] === qr) ? qr : all.length > 40 ? tw.bigRange : 'all'
+  const qr = route.q.get('range'), range = RANGES.some((r) => r[0] === qr) ? qr : all.length > 40 ? '10y' : 'all'
   /* Tabs and range replace the history entry: switching views isn't a step Back has to undo. */
   const set = (o) => location.replace('#' + withParams('/company/' + n + '/officers', { view, range: qr || '', ...o }))
   if (s.err) return <ErrorCard e={s.err} />
   const from = rangeStart(range)
-  const showRange = view === 'timeline' || view === 'changes' || view === 'lineups'
+  const showRange = view === 'timeline' || view === 'changes'
   const dq = disqByPn()
   const rows = vm ? vm.officers.active.concat(vm.officers.former) : []
   return <div className={cn('z-stack', !s.cached && vm && 'z-fade')}>
@@ -45,7 +43,7 @@ export function OfficersPage({ route, n: raw }) {
     <Card><CardContent className="grid gap-5">
       {!vm ? <Rows n={3} /> : <>
         <KpiRow all={all} />
-        {tw.offChart === 'step' ? <StepChart all={all} from={showRange ? from : ''} /> : tw.offChart === 'bars' ? <YearBars all={all} years={from ? Math.max(2, new Date().getUTCFullYear() - +from.slice(0, 4) + 1) : 10} radius={+tw.barRadius} /> : null}
+        <StepChart all={all} from={showRange ? from : ''} />
         {!vm.officers.complete && vm.officers.counts.loaded < vm.officers.counts.total ? <p className="text-xs text-muted-foreground">Showing {vm.officers.counts.loaded} of {vm.officers.counts.total} records loaded from Companies House.</p> : null}
       </>}
     </CardContent></Card>
@@ -55,9 +53,8 @@ export function OfficersPage({ route, n: raw }) {
         {showRange ? <ToggleGroup type="single" variant="outline" size="sm" value={range} onValueChange={(v) => v && set({ range: v })} aria-label="Period">{RANGES.map(([k, l]) => <ToggleGroupItem key={k} value={k} className="px-2.5 text-xs">{l}</ToggleGroupItem>)}</ToggleGroup> : null}
       </div>
       {!vm ? <Rows n={8} /> : !all.length ? <p className="text-sm text-muted-foreground">No {word.toLowerCase()} on record.</p>
-        : view === 'timeline' ? <Timeline all={all} from={from} sort={tw.tlSort} colour={tw.tlColour} labels={tw.tlLabels} />
+        : view === 'timeline' ? <Timeline all={all} from={from} sort="current" colour="status" labels="on" />
         : view === 'changes' ? <ChangesFeed all={all} from={from} />
-        : view === 'lineups' ? <LineUps all={all} from={from} />
         : <Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Role</TableHead><TableHead className="hidden sm:table-cell">Appointed</TableHead><TableHead className="hidden sm:table-cell">Resigned</TableHead><TableHead className="hidden sm:table-cell">Tenure</TableHead><TableHead className="hidden md:table-cell">Nationality / country</TableHead></TableRow></TableHeader>
           <TableBody>{rows.map((p, i) => <TableRow key={i} className={p.resigned ? 'text-muted-foreground' : ''}>
             <TableCell className="whitespace-normal"><div className="flex items-center gap-3">{p.corporate ? <CoMark /> : <Ini name={p.name} />}<div className="grid gap-0.5"><span className="flex flex-wrap items-center gap-x-2 font-medium text-foreground">{p.officerId ? <a className="hover:underline" href={U.person(p.officerId)}>{p.name}</a> : p.name}{!p.resigned ? <IdLabel x={p.idState} /> : null}</span>

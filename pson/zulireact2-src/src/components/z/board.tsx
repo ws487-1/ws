@@ -1,9 +1,7 @@
 // @ts-nocheck
 /* Officer history views shared by the Officers page and the merged Board tile (consultation 2, items 3–5):
-   KPIs, board-size step chart, yearly bars, Timeline (hand-rolled SVG), Changes feed and Line-ups. */
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+   KPIs, board-size step chart, Timeline (hand-rolled SVG) and the Changes feed. */
+import { useLayoutEffect, useRef, useState } from 'react'
 import { U } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
@@ -76,21 +74,6 @@ export function StepChart({ all, from = '', height = 180 }) {
   </div>
 }
 
-/* Appointed/resigned per year (recharts, no animation). */
-export function YearBars({ all, years = 10, height = 180, radius = 2 }) {
-  const y1 = new Date().getUTCFullYear(), y0 = y1 - years + 1
-  const rows = Array.from({ length: years }, (_, i) => ({ y: String(y0 + i), a: 0, r: 0 }))
-  for (const o of all) { const ya = +fmtY(o.appointedIso || '0000'), yr = +fmtY(o.resignedIso || '0000'); if (ya >= y0) rows[ya - y0].a++; if (yr >= y0) rows[yr - y0].r++ }
-  const cfg = { a: { label: 'Appointed', color: 'var(--chart-1)' }, r: { label: 'Resigned', color: 'var(--chart-2)' } }
-  return <ChartContainer config={cfg} className="aspect-auto w-full" style={{ height }} role="img" aria-label={rows.map((r) => `${r.y}: ${r.a} appointed, ${r.r} resigned`).join('; ')}>
-    <BarChart data={rows} margin={{ left: -20, right: 4, top: 4 }}><CartesianGrid vertical={false} /><XAxis dataKey="y" tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} />
-      <ChartTooltip cursor={false} isAnimationActive={false} content={<ChartTooltipContent />} /><ChartLegend content={<ChartLegendContent />} />
-      <Bar isAnimationActive={false} dataKey="a" fill="var(--color-a)" radius={radius} /><Bar isAnimationActive={false} dataKey="r" fill="var(--color-r)" radius={radius} /></BarChart>
-  </ChartContainer>
-}
-
-/* Timeline: one bar per person. Current people first (setting), range zooms the axis, labels above bars on phones,
-   hatched start where CH only says "appointed before" (pre-1992 records). */
 export function Timeline({ all, from = '', sort = 'current', colour = 'status', labels = 'on' }) {
   const [ref, w] = useWidth()
   const today = TODAY()
@@ -162,21 +145,3 @@ export function ChangeRow({ e, compact = false }) {
 }
 
 /* Line-ups (experiment): board composition per period, newest first. Useful for small boards only. */
-export function LineUps({ all, from = '' }) {
-  const people = all.filter(isDirectorish)
-  const dates = [...new Set(people.flatMap((o) => [o.appointedIso, o.resignedIso]).filter(Boolean))].sort()
-  const periods = []
-  for (let i = 0; i < dates.length; i++) {
-    const a = dates[i], b = dates[i + 1] || ''
-    const on = people.filter((o) => (!o.appointedIso || o.appointedIso <= a) && (!o.resignedIso || o.resignedIso > a))
-    if (b && from && b < from) continue
-    periods.push({ a, b, on })
-  }
-  periods.reverse()
-  if (!periods.length) return <p className="text-sm text-muted-foreground">No dated changes to build line-ups from.</p>
-  const fd = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-  return <div className="grid gap-1">{people.length > 15 ? <p className="text-xs text-muted-foreground">Line-ups work best for boards of 10 or fewer; this one has had {people.length} directors.</p> : null}
-    <div className="divide-y">{periods.slice(0, 30).map((p, i) => <div key={i} className="grid gap-1 py-2 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-      <span className="text-sm tabular-nums text-muted-foreground">{fd(p.a)} – {p.b ? fd(p.b) : 'now'}</span>
-      <span className="text-sm"><b className="mr-2 font-semibold tabular-nums">{p.on.length}</b>{p.on.map((o) => o.name).join(', ') || 'Nobody'}</span></div>)}</div></div>
-}

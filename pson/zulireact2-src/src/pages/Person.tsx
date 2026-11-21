@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Cp, ErrorCard, Muted, Note, ProfileCtx, ProfileSkeleton, Rows, Section, St, Stat, CoMark } from '@/components/z/bits'
+import { Cp, ErrorCard, Hold, Muted, Note, ProfileCtx, ProfileSkeleton, Rows, Section, St, Stat, CoMark } from '@/components/z/bits'
 import { Dl, History, PersonHeader } from '@/components/z/tiles'
 import { N } from '@/lib/legacy'
 import { companyNames, disqForPerson, loadDisq, loadPerson, memo, peek } from '@/lib/data'
@@ -53,10 +53,10 @@ function Appointments({ vm }) {
       <Select value={sv} onValueChange={reset(setSv)}><SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All appointments</SelectItem><SelectItem value="current">Current</SelectItem><SelectItem value="resigned">Resigned</SelectItem><SelectItem value="co-active">Company active</SelectItem><SelectItem value="co-closed">Company dissolved or closed</SelectItem></SelectContent></Select>
       <Select value={o} onValueChange={reset(setO)}><SelectTrigger aria-label="Sort"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="new">Newest first</SelectItem><SelectItem value="old">Oldest first</SelectItem><SelectItem value="az">Company A–Z</SelectItem></SelectContent></Select>
       <Note>{`Showing ${vis.toLocaleString('en-GB')} of ${m.length.toLocaleString('en-GB')}${t || sv !== 'all' ? ' matching' : ''}`}{vm.loaded < vm.total ? ` · ${vm.loaded.toLocaleString('en-GB')} of ${vm.total.toLocaleString('en-GB')} loaded` : ''}</Note></div> : null}
-    <Table><TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Status</TableHead><TableHead className="hidden sm:table-cell">Role</TableHead><TableHead className="hidden sm:table-cell">Appointed</TableHead><TableHead className="hidden sm:table-cell">Resigned</TableHead></TableRow></TableHeader>
+    <Hold k={sv + '|' + o + '|' + t}><Table><TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Status</TableHead><TableHead className="hidden sm:table-cell">Role</TableHead><TableHead className="hidden sm:table-cell">Appointed</TableHead><TableHead className="hidden sm:table-cell">Resigned</TableHead></TableRow></TableHeader>
       <TableBody>{list.slice(0, vis).map((a, i) => <TableRow key={i}><TableCell className="whitespace-normal"><div className="grid">{a.number ? <a className="font-medium hover:underline" href={U.company(a.number)}>{a.company}</a> : a.company}<span className="text-xs text-muted-foreground">{a.number ? <Cp v={a.number} /> : null}<span className="sm:hidden">{a.number ? ' · ' : ''}{a.role} · {a.resigned ? 'resigned ' + a.resigned : 'since ' + a.appointed}</span></span></div></TableCell>
         <TableCell><St label={a.status} colour={a.colour} /></TableCell><TableCell className="hidden sm:table-cell">{a.role}</TableCell><TableCell className="hidden tabular-nums sm:table-cell">{cpd(a.appointed)}</TableCell><TableCell className="hidden tabular-nums sm:table-cell">{cpd(a.resigned)}</TableCell></TableRow>)}
-        {!vis ? <TableRow><TableCell colSpan={5} className="text-muted-foreground">No appointments match.</TableCell></TableRow> : null}</TableBody></Table>
+        {!vis ? <TableRow><TableCell colSpan={5} className="text-muted-foreground">No appointments match.</TableCell></TableRow> : null}</TableBody></Table></Hold>
     {many && vis < m.length ? <Button variant="outline" className="w-fit justify-self-center" onClick={() => setShown(shown + STEP)}>Show {Math.min(STEP, m.length - vis)} more</Button> : null}
   </Section>
 }
@@ -71,11 +71,11 @@ function Officer({ route, ids, pscId }) {
   useCrumbs([{ label: 'People', href: '#/search?type=people' }, { label: nm }], [nm])
   useEffect(() => {
     const d = s.data; if (!d) return
-    if (d.pscOnly) { const pn = d.pscOnly; setTitle(pn.name || 'Owner'); addViewed(pn.corporate ? 'corporate' : 'person', 'psc:' + pscId, pn.name || 'Owner'); return }
+    if (d.pscOnly) { const pn = d.pscOnly; setTitle(pn.name || 'Owner'); addViewed(pn.corporate ? 'corporate' : 'person', 'psc:' + pscId, pn.name || 'Owner', { pst: pn.current.length ? 'psc-current' : 'psc-ceased' }); return }
     const key = pscId ? 'psc:' + pscId : 'id:' + d.apIds.join(',')
-    setTitle(d.vm.name); addViewed(d.vm.corporate ? 'corporate' : 'person', key, d.vm.name)
+    setTitle(d.vm.name); addViewed(d.vm.corporate ? 'corporate' : 'person', key, d.vm.name, { pst: d.vm.active ? 'active' : 'resigned' })
     let live = true; setDq(null)
-    disqForPerson(d.apIds, d.vm).then((x) => live && setDq(x)).catch((e) => console.warn(e))
+    disqForPerson(d.apIds, d.vm).then((x) => { if (!live) return; setDq(x); if (x && x.items.some((i) => i.current)) addViewed(d.vm.corporate ? 'corporate' : 'person', key, d.vm.name, { pst: 'disqualified' }) }).catch((e) => console.warn(e))
     return () => { live = false }
   }, [s.data])
   if (s.loading) return <ProfileSkeleton />
@@ -87,7 +87,7 @@ function Officer({ route, ids, pscId }) {
   const firstAp = vm.items.map((x) => x.appointedIso).filter(Boolean).sort()[0]
   const lastRes = vm.active ? '' : vm.items.map((x) => x.resignedIso).filter(Boolean).sort().pop()
   return <ProfileCtx.Provider value={{ here: route.key, name: vm.name }}><div className="z-stack">
-    <PersonHeader name={vm.name} meta={[vm.roles.join(', '), vm.born && 'Born ' + vm.born, tw.personFlags === 'overview' && vm.residences[0] ? withFlags(vm.residences.slice(0, 1), true) : '']} corporate={vm.corporate} entry={{ kind: 'person', key, href: pscId ? U.psc(pscId) : U.person(apIds), name: vm.name, sub: [vm.roles[0], vm.born && 'Born ' + vm.born].filter(Boolean).join(' · ') }} />
+    <PersonHeader name={vm.name} meta={[vm.roles.join(', '), vm.born && 'Born ' + vm.born, tw.personFlags === 'overview' && vm.residences[0] ? withFlags(vm.residences.slice(0, 1), true) : '']} corporate={vm.corporate} entry={{ kind: 'person', key, pst: dq && dq.items.some((i) => i.current) ? 'disqualified' : vm.active ? 'active' : 'resigned', href: pscId ? U.psc(pscId) : U.person(apIds), name: vm.name, sub: [vm.roles[0], vm.born && 'Born ' + vm.born].filter(Boolean).join(' · ') }} />
     <div className="bento">
       <div className="s4"><Stat style={tw.stat} icon={Archive} label="Dissolved or in liquidation" value={String(vm.finished)} sub="Companies appointed to" tone={vm.finished ? 'warn' : ''} /></div>
       <div className="s4"><Stat style={tw.stat} icon={Hourglass} label="Longest role" value={vm.longest ? vm.longest.years + (vm.longest.years === 1 ? ' year' : ' years') : '—'} sub={vm.longest ? vm.longest.company : 'No complete dates'} /></div>
@@ -106,7 +106,7 @@ function Officer({ route, ids, pscId }) {
 function PscOnly({ pn, pscId }) {
   const s = useLoad(() => companyNames(pn.items.map((x) => x.number)).catch(() => ({})), [pscId])
   return <div className="z-stack">
-    <PersonHeader name={pn.name || 'Owner'} meta={['Owner details only', pn.born && 'Born ' + pn.born, pn.current.length + ' current']} corporate={pn.corporate} entry={{ kind: 'person', key: 'psc:' + pscId, href: U.psc(pscId), name: pn.name, sub: ['Owner details only', pn.born && 'Born ' + pn.born].filter(Boolean).join(' · ') }} />
+    <PersonHeader name={pn.name || 'Owner'} meta={['Owner details only', pn.born && 'Born ' + pn.born, pn.current.length + ' current']} corporate={pn.corporate} entry={{ kind: 'person', key: 'psc:' + pscId, pst: pn.current.length ? 'psc-current' : 'psc-ceased', href: U.psc(pscId), name: pn.name, sub: ['Owner details only', pn.born && 'Born ' + pn.born].filter(Boolean).join(' · ') }} />
     <div className="bento">
       <div className="s5"><Section icon={ChartPie} title="Owner details only" desc="Not linked to any director appointments by Companies House ID"><Dl rows={[['Name', pn.name && <Cp v={pn.name} />], ['Other names on record', pn.names.filter((x) => x !== pn.name).join(', ')], ['Nationality', pn.nationality], ['Country of residence', pn.residence], ['Born', pn.born && <Cp v={pn.born} />], ['Age', ageText(pn.dob)], ['Correspondence address(es)', pn.address && <Cp v={pn.address} />]]} /></Section></div>
       <div className="s7">{s.loading ? <Section title="Companies this person controls"><Rows n={3} /></Section> : <Controls pn={pn} names={s.data || {}} />}</div>
@@ -121,7 +121,7 @@ function DisqRecord({ id, kind }) {
   if (s.err) return <ErrorCard e={s.err} />
   const d = s.data
   return <div className="z-stack">
-    <PersonHeader name={d.name} meta={[d.born && 'Born ' + d.born, d.nationality]} extra={<span className="font-semibold text-destructive">Disqualified director</span>} corporate={d.corporate} entry={{ kind: 'person', key: 'disq:' + id, href: U.disq(kind, id), name: d.name, sub: 'Disqualified director' }} />
+    <PersonHeader name={d.name} meta={[d.born && 'Born ' + d.born, d.nationality]} extra={<span className="font-semibold text-destructive">Disqualified director</span>} corporate={d.corporate} entry={{ kind: 'person', key: 'disq:' + id, pst: 'disqualified', href: U.disq(kind, id), name: d.name, sub: 'Disqualified director' }} />
     <DisqCard d={d} /></div>
 }
 

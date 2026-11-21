@@ -13,14 +13,13 @@ import { U } from '@/lib/router'
 import { isSaved, saved, savedKey, toggleSaved, restoreSaved } from '@/lib/store'
 import { note } from '@/lib/toast'
 import { go } from '@/lib/router'
-import { getTweaks } from '@/lib/tweaks'
 import { useLoad } from '@/lib/hooks'
 import { useTweaks } from '@/lib/tweaks'
 import { SIM, connected } from '@/lib/data'
-import { Cp, FilingTable, IdV, IdLabel, Mark, Ini, CoMark, MoreLink, Muted, Note, OpenBtn, Rows, Section, St, useProfile } from './bits'
+import { Hold, Cp, FilingTable, IdLabel, Mark, Ini, CoMark, MoreLink, Muted, Note, OpenBtn, Rows, Section, St } from './bits'
 import { cn } from '@/lib/utils'
 import { MapButton, MapView } from './map'
-import { ChangeRow, Kpi, StepChart, YearBars, events, kpis, yearsAgo } from './board'
+import { ChangeRow, Kpi, StepChart, events, kpis, yearsAgo } from './board'
 
 const cpd = (v) => (/^\d/.test(v || '') ? <Cp v={v} /> : v)
 const BASE = import.meta.env.BASE_URL
@@ -34,7 +33,7 @@ export function SaveBtns({ entry, extra }: any) {
     const k = savedKey(entry), before = saved().find((x) => savedKey(x) === k)
     const now = toggleSaved(entry); setOn(now)
     if (now) note('Saved ' + entry.name, { kind: 'success', action: { label: 'View saved', onClick: () => go('#/saved') } })
-    else note('Removed from saved', { description: entry.name, action: getTweaks().undoUnsave === 'on' ? { label: 'Undo', onClick: () => { restoreSaved(before); setOn(true) } } : undefined })
+    else note('Removed from saved', { description: entry.name, action: { label: 'Undo', onClick: () => { restoreSaved(before); setOn(true) } } })
   }
   return <div className="flex shrink-0 flex-wrap gap-2">
     {extra}
@@ -43,23 +42,14 @@ export function SaveBtns({ entry, extra }: any) {
   </div>
 }
 
-/* Registered-office nation (consultation 2 §13). 'Flag style': country (England/Scotland/Wales; Northern Ireland as text),
-   union (Union Jack for every UK company) or both. Position, size, shape, edge and label come from the Flags settings.
+/* Registered-office nation: the country flag (England/Scotland/Wales; Northern Ireland as text), name in the tooltip.
    SVGs from flag-icons (MIT). */
 export const Flag = ({ f, title = '', small = false }: any) => <img src={BASE + 'flags/' + f + '.svg'} alt="" title={title || undefined} className={cn('z-flag', small && 'z-flag-s')} loading="lazy" />
-function natParts(n, flagStyle) {
+export function Nation({ n, labelMode = 'flag' }: any) {
   if (!n) return null
-  const name = n.flag ? n.name : n.text
-  const flags = n.uk && flagStyle !== 'country' ? ['gb'].concat(flagStyle === 'both' && n.flag ? [n.flag] : []) : n.flag ? [n.flag] : []
-  return { name, flags, title: 'Registered in ' + name + (n.uk ? ', United Kingdom' : ''), textOnly: !flags.length }
-}
-export function Nation({ n, labelMode }: any) {
-  const [tw] = useTweaks()
-  const x = natParts(n, tw.flag)
-  if (!x) return null
-  const mode = labelMode || tw.flagLabel
-  if (x.textOnly) return <span>{n.reg ? x.name : 'Registered office: ' + x.name}</span>
-  return <span className="inline-flex items-center gap-1.5" title={x.title}>{mode !== 'name' ? x.flags.map((f) => <Flag key={f} f={f} title={mode === 'flag' ? x.title : ''} />) : null}{mode !== 'flag' ? x.name : <span className="sr-only">{x.name}</span>}</span>
+  const name = n.flag ? n.name : n.text, title = 'Registered in ' + name + (n.uk ? ', United Kingdom' : '')
+  if (!n.flag) return <span>{n.reg ? name : 'Registered office: ' + name}</span>
+  return <span className="inline-flex items-center gap-1.5" title={title}><Flag f={n.flag} title={labelMode === 'flag' ? title : ''} />{labelMode === 'flag' ? <span className="sr-only">{name}</span> : name}</span>
 }
 const sicHref = (code, vm) => {
   const pc = (/^([A-Z]{1,2}\d[A-Z\d]?)\s*\d[A-Z]{2}$/.exec(String(vm.address.postcode || '').toUpperCase().trim()) || [])[1] || ''
@@ -69,38 +59,31 @@ const sicHref = (code, vm) => {
   return '#/search?' + p.toString()
 }
 
-/* Overview header card: status as bold coloured text, name, meta, address with nation + map, SIC buttons, Save, report. */
+/* Overview header card: status as bold coloured text, name, meta, then the address line "(MapPin) Map, address, flag",
+   SIC buttons, Save and the report button. The map opens inline under the overview. */
 export function CompanyHeader({ vm, nat, report }: any) {
-  const [tw] = useTweaks()
-  const [inline, setInline] = useState(false)
+  const [map, setMap] = useState(false)
   const tone = vm.verdict.some((v) => v.tone === 'bad') ? 'bad' : vm.verdict.some((v) => v.tone === 'warn') ? 'warn' : ''
-  const pos = tw.flagPos
   /* Reserve the flag's width while the nation lookup runs so nothing shifts when it arrives. */
-  const natEl = nat ? <Nation n={nat} /> : vm.address.postcode && pos !== 'hidden' ? <span className="inline-block h-4 w-20" aria-hidden="true" /> : null
-  const mapBtn = <MapButton vm={vm} onInline={setInline} inlineOpen={inline} />
-  const repHere = tw.repPlace === 'header' || tw.repPlace === 'both'
+  const natEl = nat ? <Nation n={nat} /> : vm.address.postcode ? <span className="inline-block h-4 w-6" aria-hidden="true" /> : null
   return <Card><CardContent className="grid gap-4">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="grid min-w-0 gap-2">
         <div className="flex flex-wrap items-center gap-3 text-sm"><St label={vm.status.label} colour={vm.status.colour} />{vm.status.detail ? <St label={vm.status.detail} colour={vm.status.detailColour} /> : null}</div>
-        <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} />{pos === 'name' && nat ? <span className="ml-3 inline-flex align-middle text-base font-normal"><Nation n={nat} labelMode="flag" /></span> : null}</h1>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine([<Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>, vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>, vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>, pos === 'meta' ? natEl : null])}</div>
-        {vm.address.oneLine ? <div className="flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span className="min-w-0">
-          {tw.mapBtn === 'label' ? <span className="mr-2 inline-flex align-middle">{mapBtn}</span> : null}
-          {pos === 'start' && natEl ? <span className="mr-2 inline-flex items-center gap-1.5 whitespace-nowrap align-middle">{natEl}</span> : null}
+        <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine([<Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>, vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>, vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>])}</div>
+        {vm.address.oneLine ? <div className="text-sm leading-7">
+          {vm.address.postcode ? <span className="mr-2 inline-flex align-middle"><MapButton open={map} onToggle={setMap} /></span> : <MapPin className="mr-2 inline size-4 align-middle text-muted-foreground" />}
           <Cp v={vm.address.oneLine} />
-          {pos === 'end' && natEl ? <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap align-middle">{natEl}</span> : null}
-          {tw.mapBtn === 'end' ? <span className="ml-2 inline-flex align-middle">{mapBtn}</span> : null}</span></div> : null}
-        {pos === 'row' && nat ? <div className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Registered in</span><Nation n={nat} /></div> : null}
+          {natEl ? <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap align-middle">{natEl}</span> : null}</div> : null}
         {vm.otherRegister ? <Muted>Also registered with the <a className="underline underline-offset-4" href={vm.otherRegister.url} target="_blank" rel="noopener">{vm.otherRegister.body}</a>.</Muted> : null}
       </div>
-      <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, colour: vm.status.colour, town: vm.address.town || '' }} extra={<>{tw.mapBtn === 'header' ? <MapButton vm={vm} onInline={setInline} inlineOpen={inline} className="h-9 px-3" /> : null}{repHere ? report : null}</>} />
+      <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} extra={report} />
     </div>
-    {inline && tw.mapPlace === 'inline' ? <MapView postcode={vm.address.postcode} label={vm.address.oneLine} /> : null}
+    {map ? <div className="z-in"><MapView postcode={vm.address.postcode} address={vm.address.oneLine} /></div> : null}
     {vm.sic.length ? <div className="flex flex-wrap gap-2">{vm.sic.map((s) => <Tooltip key={s.code}><TooltipTrigger asChild><Button variant="outline" size="sm" className="h-auto min-h-8 max-w-full justify-start py-1 text-left whitespace-normal" asChild><a href={sicHref(s.code, vm)}><span className="font-mono text-xs text-muted-foreground">{s.code}</span><span>{s.desc}</span></a></Button></TooltipTrigger><TooltipContent>Find active companies with SIC {s.code}</TooltipContent></Tooltip>)}</div> : null}
     {vm.verdict.length ? <div className={cn('rounded-lg border px-3 py-2 text-sm', tone === 'bad' ? 'border-destructive/30 text-destructive' : tone === 'warn' ? 'border-amber-500/40 text-amber-800 dark:text-amber-300' : 'text-muted-foreground')}><span className="font-semibold">Heads up: </span>{vm.verdict.map((v) => v.text).join(' · ')}</div> : null}
     {vm.flags.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">{vm.flags.map((f) => <span key={f.label} className={cn('font-semibold', f.tone === 'bad' ? 'text-destructive' : f.tone === 'warn' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>{f.label}</span>)}</div> : null}
-    {tw.repPlace === 'tile' || tw.repPlace === 'both' ? <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><span className="text-sm text-muted-foreground">Company report as a PDF: overview, officers, ownership, charges and filings. Work in progress.</span>{report}</div> : null}
   </CardContent></Card>
 }
 
@@ -153,20 +136,21 @@ export function People({ vm, limit = 6 }) {
 const pscName = (p) => (p.ukCompany ? <a className="hover:underline" href={U.company(p.ukCompany)}>{p.name}</a> : p.pscId && !p.secure ? <a className="hover:underline" href={U.psc(p.pscId)}>{p.name}</a> : p.name)
 export function Ownership({ vm, wide = false }: any) {
   const w = vm.ownership
-  const [tw] = useTweaks()
+  const empty = !w.current.length && !w.ceased.length && !w.notes.length
   return <Section icon={ChartPie} title="Ownership" desc={[w.current.length ? w.current.length + ' PSC' + (w.current.length === 1 ? '' : 's') : 'No current PSCs', w.counts.ceased ? w.counts.ceased + ' ceased' : ''].filter(Boolean).join(' · ')}>
-    {w.current.length ? <div className={wide ? 'z-psc-grid c' + tw.pscCols : 'grid gap-4'}>{w.current.map((p, i) => <div className="flex gap-3" key={i}><Mark kind={p.corporate ? 'company' : 'person'} name={p.name} /><div className="grid min-w-0 gap-0.5 text-sm">
+    {w.current.length ? <div className={wide ? 'z-psc-grid c2' : 'grid gap-4'}>{w.current.map((p, i) => <div className="flex gap-3" key={i}><Mark kind={p.corporate ? 'company' : 'person'} name={p.name} /><div className="grid min-w-0 gap-0.5 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{pscName(p)}</span><IdLabel x={p.idState} kind="psc" /><span className="text-muted-foreground">{p.role}</span>{p.notified ? <span className="text-xs text-muted-foreground">since {p.notified}</span> : null}</div>
       {p.controls.map((c) => <div className="text-xs text-muted-foreground" key={c}>{c}</div>)}{p.sanctioned ? <div className="text-xs font-semibold text-destructive">On a sanctions list</div> : null}</div></div>)}</div> : null}
     {w.notes.map((t) => <Muted key={t}>{t}</Muted>)}
+    {empty ? <Muted>No people with significant control on record for this company.</Muted> : null}
     {w.ceased.length ? <><Separator /><div className="text-xs font-medium text-muted-foreground">Former PSCs ({w.ceased.length})</div><div className="grid gap-2">{w.ceased.map((p, i) => <div key={i} className="flex flex-wrap items-baseline gap-x-2 text-sm"><span className="font-medium">{pscName(p)}</span><span className="text-xs text-muted-foreground">{p.notified} – {p.ceased}</span></div>)}</div></> : null}
   </Section>
 }
 
-export function Charges({ vm, limit = 3, slim = false }: any) {
+/* Charges tile: always shown (Will, consultation 3). Empty state says so plainly. */
+export function Charges({ vm, limit = 3 }: any) {
   const c = vm.charges
-  if ((!c.available || !c.total) && slim) return <Card className="z-sec py-3"><CardContent className="flex flex-row flex-wrap items-baseline justify-start gap-x-3 gap-y-1"><span className="flex items-center gap-2 self-center font-semibold"><Landmark className="size-4 text-muted-foreground" />Charges</span><span className="text-sm text-muted-foreground">No charges registered against this company.</span></CardContent></Card>
-  if (!c.available || !c.total) return <Section icon={Landmark} title="Charges" desc="None registered"><Muted>No charges registered against this company.</Muted></Section>
+  if (!c.available || !c.total) return <Section icon={Landmark} title="Charges" desc="None registered"><Muted>No charges registered against this company. A charge is security a lender takes over company assets, like a mortgage or debenture; none has been filed here.</Muted></Section>
   const out = c.outstanding, sat = c.satisfied
   return <Section icon={Landmark} title="Charges" desc={`${out} outstanding · ${c.total} total`}>
     <div className="flex h-2 overflow-hidden rounded-full bg-muted"><div className="bg-amber-500" style={{ width: (out / c.total) * 100 + '%' }} /><div className="bg-muted-foreground/30" style={{ width: (sat / c.total) * 100 + '%' }} /></div>
@@ -180,16 +164,13 @@ export function Charges({ vm, limit = 3, slim = false }: any) {
   </Section>
 }
 
-/* Merged Board tile (consultation 2 §4): KPIs and a chart on the left, the latest changes on the right. Board ↗ opens the
-   Officers page on Changes. Chart and number of changes are settings. Used full width (layout C) or at s7 (layout A). */
+/* Board tile: KPIs and the board-size step chart (last 10 years) on the left, the latest 8 changes on the right.
+   Board ↗ opens the Officers page on Changes. */
 export function Board({ vm, wide = true }: any) {
-  const [tw] = useTweaks()
-  const all = vm.officers.all || [], ev = events(all), n = +tw.boardN || 8
+  const all = vm.officers.all || [], ev = events(all), n = 8
   const k = kpis(all)
   const open = U.officers(vm.number, 'changes')
-  /* Yearly bars with nothing in the last ten years would be an empty chart: fall back to the board-size line. */
-  const quiet = !ev.some((e) => e.iso >= yearsAgo(10))
-  const chart = tw.boardChart === 'step' || (tw.boardChart === 'bars' && quiet) ? <StepChart all={all} from={yearsAgo(10)} height={150} /> : tw.boardChart === 'bars' ? <YearBars all={all} height={170} radius={+tw.barRadius} /> : null
+  const chart = <StepChart all={all} from={yearsAgo(10)} height={150} />
   const left = <div className="grid min-w-0 content-start gap-4"><div className="flex flex-wrap gap-x-8 gap-y-3"><Kpi label="In post" value={k.inPost} /><Kpi label="Average tenure" value={k.avg} /><Kpi label="Resigned in 5y" value={k.resigned5} /></div>{chart}</div>
   const right = <div className="grid min-w-0 content-start gap-1"><div className="text-xs font-medium text-muted-foreground">Latest changes</div>{ev.length ? <ul className="divide-y">{ev.slice(0, n).map((e, i) => <ChangeRow key={i} e={e} compact />)}</ul> : <Muted>No dated appointments or resignations on record.</Muted>}{ev.length > n ? <MoreLink href={open}>All {ev.length} changes</MoreLink> : null}</div>
   return <Section icon={ArrowLeftRight} title="Board" desc={`${k.inPost} in post · ${all.length} appointments on record`} action={<OpenBtn href={open} label="Open officer changes" />}>
@@ -206,22 +187,14 @@ export function Insolvency({ vm }) {
     {c.notes.map((n) => <Note key={n}>{n}</Note>)}</div>)}</Section>
 }
 
-export function Changes({ vm }) {
-  const chg = vm.officers.changes
-  return <Section icon={ArrowLeftRight} title="Officer changes" desc="Last 12 months" action={<OpenBtn href={U.officers(vm.number, 'changes')} label="Open officer changes" />}>
-    {chg.length ? <ul className="grid gap-2 text-sm">{chg.slice(0, 8).map((c, i) => <li key={i} className="flex items-baseline gap-3"><span className={cn('w-20 shrink-0 text-xs font-semibold uppercase tracking-wide', c.kind === 'appointed' ? '' : 'text-muted-foreground')} style={c.kind === 'appointed' ? { color: 'var(--ok)' } : undefined}>{c.kind}</span><span className="min-w-0"><span className="font-medium">{c.name}</span> <span className="text-muted-foreground">{c.role.toLowerCase()} · {c.dateText}</span></span></li>)}</ul> : <Muted>No appointments or resignations in the last 12 months.</Muted>}
-  </Section>
-}
-
 export function Filings({ vm }) {
   const f = vm.filings
-  const [tw] = useTweaks()
   const [pg, setPg] = useState(0)
   if (!f.items.length) return <Section icon={FileText} title="Filing history"><Muted>No filings on record.</Muted></Section>
-  const per = +tw.fRows || 5, pages = Math.ceil(f.items.length / per), p = Math.min(pg, pages - 1)
+  const per = 8, pages = Math.ceil(f.items.length / per), p = Math.min(pg, pages - 1)
   const pager = pages > 1 ? <span className="flex items-center gap-1"><span className="mr-1 text-xs tabular-nums text-muted-foreground">{p * per + 1}–{Math.min(f.items.length, (p + 1) * per)} of {f.items.length}</span><Button variant="outline" size="icon-xs" disabled={p === 0} onClick={() => setPg(p - 1)} aria-label="Newer filings"><ChevronLeft /></Button><Button variant="outline" size="icon-xs" disabled={p >= pages - 1} onClick={() => setPg(p + 1)} aria-label="Older filings"><ChevronRight /></Button></span> : null
   return <Section icon={FileText} title="Filing history" desc={f.total.toLocaleString('en-GB') + ' filings'} action={<OpenBtn href={U.filings(vm.number)} label="Open the full filing history" />} footer={<div className="flex w-full flex-wrap items-center justify-between gap-2"><MoreLink href={U.filings(vm.number)}>View all filings</MoreLink>{pager}</div>}>
-    <FilingTable items={f.items.slice(p * per, (p + 1) * per)} />
+    <Hold k={p}><div key={p} className="z-in"><FilingTable items={f.items.slice(p * per, (p + 1) * per)} /></div></Hold>
   </Section>
 }
 
@@ -290,7 +263,7 @@ export function Similar({ vm }) {
   const [k, setK] = useState('nearby')
   return <Section icon={Building2} title="Similar companies" desc="Same activity code, nearby or UK-wide, and companies linked by people">
     <Tabs value={k} onValueChange={setK}><TabsList><TabsTrigger value="nearby">Nearby</TabsTrigger><TabsTrigger value="trade">Same trade</TabsTrigger><TabsTrigger value="connected"><Network />Connected</TabsTrigger></TabsList>
-      <TabsContent value={k} className="pt-2"><SimBody key={k} k={k} vm={vm} /></TabsContent></Tabs>
+      <Hold k={k}><TabsContent value={k} className="pt-2"><SimBody key={k} k={k} vm={vm} /></TabsContent></Hold></Tabs>
   </Section>
 }
 export function UkEst({ vm }) {

@@ -49,6 +49,8 @@
   const STATUS_COLOUR = { active: 'green', open: 'green', registered: 'green', dissolved: 'red', liquidation: 'red', receivership: 'red', administration: 'red', 'voluntary-arrangement': 'red', 'insolvency-proceedings': 'red', 'converted-closed': 'amber', closed: 'grey', removed: 'grey' };
   const DETAIL_COLOUR = { 'active-proposal-to-strike-off': 'amber', 'petition-to-restore-dissolved': 'amber' };
   function statusColour(code) { return STATUS_COLOUR[str(code)] || 'grey'; }
+  /* CH sends dual nationality as one comma string with no spaces ("British,American"); split and de-duplicate. */
+  function splitNat(v) { return str(v).split(',').map((x) => x.trim()).filter((x, i, a) => x && a.indexOf(x) === i); }
   function statusTone(code) { const c = statusColour(code); return c === 'green' ? 'ok' : c === 'red' ? 'bad' : c === 'amber' ? 'warn' : 'neutral'; }
   function deadline(lbl, due, overdue, extra) {
     if (!isoOk(due)) return null;
@@ -140,7 +142,7 @@
       appointed: fmtDate(o.appointed_on) || (o.is_pre_1992_appointment ? 'before 1992' : ''), resigned: fmtDate(o.resigned_on),
       appointedIso: str(o.appointed_on), appointedBefore: str(o.appointed_before), pre1992: !!o.is_pre_1992_appointment, appointmentKey: str(o.links && o.links.self), resignedIso: str(o.resigned_on),
       tenureYears: yearsSince(o.appointed_on, o.resigned_on || undefined),
-      occupation: sentence(o.occupation), nationality: str(o.nationality), residence: str(o.country_of_residence),
+      occupation: sentence(o.occupation), nationality: splitNat(o.nationality).join(', '), residence: str(o.country_of_residence),
       born: fmtMonthYear(o.date_of_birth), age: approxAge(o.date_of_birth),
       address: address(o.address).oneLine,
       appointmentsLink: str(o.links && o.links.officer && o.links.officer.appointments),
@@ -165,7 +167,7 @@
       ...former.filter((o) => o.resignedIso >= cut).map((o) => ({ kind: 'resigned', date: o.resignedIso, dateText: o.resigned, name: o.name, role: o.roleLabel })),
     ].sort((a, b) => b.date.localeCompare(a.date));
     const roleCounts = {}; for (const o of active) roleCounts[o.roleLabel] = (roleCounts[o.roleLabel] || 0) + 1;
-    const nat = {}; for (const o of active) if (o.nationality) nat[o.nationality] = (nat[o.nationality] || 0) + 1;
+    const nat = {}; for (const o of active) for (const x of splitNat(o.nationality)) nat[x] = (nat[x] || 0) + 1;
     const ages = active.map((o) => o.age).filter((x) => x != null);
     return {
       available: ok(raw), complete: !!raw && raw._complete === true, active, former, changes, all,
@@ -410,7 +412,7 @@
     return {
       name: personName(first.name, corporate), rawName: str(first.name), corporate,
       born: fmtMonthYear(dob), dob, age: approxAge(dob),
-      nationalities: uniq(all.map((a) => a.nationality)), residences: uniq(all.map((a) => a.country_of_residence)),
+      nationalities: uniq(all.flatMap((a) => splitNat(a.nationality))), residences: uniq(all.map((a) => a.country_of_residence)),
       addresses: uniq(items.map((x) => x.address)), formerNames,
       roles: uniq(items.map((x) => x.role)),
       items, total, loaded: items.length,
