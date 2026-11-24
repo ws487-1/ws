@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react'
 import { MapPin, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { T, reducedMotion } from '@/lib/tweaks'
-import { cn } from '@/lib/utils'
 
 const BLUE = '#245091'
 const geoCache = {}
@@ -95,5 +94,5 @@ export function MapView({ postcode, address, height = 320 }) {
 
 /* The Map button that leads the address line: MapPin + "Map". Toggles the inline map under the overview. */
 export function MapButton({ open, onToggle, className = '' }) {
-  return <Button variant="outline" size="xs" className={cn('align-middle', className)} aria-label="Show the registered office on a map" aria-expanded={!!open} onClick={() => onToggle(!open)}><MapPin />Map</Button>
+  return <Button variant="outline" size="xs" className={className} aria-label="Show the registered office on a map" aria-expanded={!!open} onClick={() => onToggle(!open)}><MapPin />Map</Button>
 }

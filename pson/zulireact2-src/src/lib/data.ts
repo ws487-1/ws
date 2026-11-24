@@ -276,3 +276,13 @@ export async function connected(vm, progress) {
   lsSet(ck, { v: 1, t: Date.now(), rows, notes })
   return { rows, notes }
 }
+/* Charges page: the company (for the header) plus every charge, all pages. Falls back to the company's first 25 when
+   the full list can't be fetched. */
+export const peekCharges = (n) => peek('chg:' + n)
+export const loadCharges = (n) => memo('chg:' + n, async () => {
+  const { raw, vm } = await loadCompany(n)
+  const p = raw.profile, L = p.links || {}
+  if (!(L.charges || p.has_charges)) return { vm, charges: vm.charges }
+  const c = await allPages('/company/' + n + '/charges', 100)
+  return { vm, charges: c && !c._http ? N.charges(c) : vm.charges }
+})

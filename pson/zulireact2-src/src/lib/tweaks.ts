@@ -58,7 +58,24 @@ export function applyTweaks(v: Tweaks) {
   try { localStorage.removeItem('zulireact2.xp') } catch { /* blocked */ }
 }
 const listeners = new Set<(v: Tweaks) => void>()
-export function setMode(m: string) { try { localStorage.setItem(MODE, m) } catch { /* blocked */ } const n = getTweaks(); applyTweaks(n); listeners.forEach((f) => f(n)) }
+/* Mode switches cross-fade (white to charcoal in ~180ms) unless the OS asks for reduced motion. */
+function themeFade(run: () => void) {
+  const h = document.documentElement, d: any = document
+  if (reducedMotion() || d.visibilityState !== 'visible') { run(); return }
+  if (d.startViewTransition) {
+    h.classList.add('z-theme')
+    try { const t = d.startViewTransition(run); t.finished.finally(() => h.classList.remove('z-theme')) } catch { h.classList.remove('z-theme'); run() }
+    return
+  }
+  h.classList.add('z-theme-css'); run(); setTimeout(() => h.classList.remove('z-theme-css'), 220)
+}
+export function setMode(m: string) {
+  try { localStorage.setItem(MODE, m) } catch { /* blocked */ }
+  const n = getTweaks(), was = document.documentElement.classList.contains('dark')
+  const isDark = n.mode === 'dark' || (n.mode === 'system' && mq().matches)
+  const run = () => { applyTweaks(n); listeners.forEach((f) => f(n)) }
+  if (was !== isDark) themeFade(run); else run()
+}
 /* [settings, set] — set only handles 'mode' now. */
 export function useTweaks(): [Tweaks, (k: string, val: any) => void] {
   const [v, setV] = useState(getTweaks())

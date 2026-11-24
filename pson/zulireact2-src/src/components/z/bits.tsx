@@ -121,7 +121,7 @@ export const ProfileSkeleton = () => <div className="z-stack" role="status" aria
   <Card><CardContent className="grid gap-3"><Skeleton className="h-4 w-16" /><Skeleton className="h-8 w-80 max-w-full" /><Skeleton className="h-4 w-[28rem] max-w-full" /><Skeleton className="h-4 w-96 max-w-full" /><div className="flex gap-2"><Skeleton className="h-8 w-56" /><Skeleton className="h-8 w-40" /></div></CardContent></Card>
   <div className="bento">{[0, 1, 2, 3].map((i) => <Card key={i} className="s3" style={{ height: 122 }}><CardContent className="grid gap-2"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-24" /><Skeleton className="h-3 w-28" /></CardContent></Card>)}
     <Ph cls="s4" h={360} /><Ph cls="s8" h={360} />
-    <Ph cls="s12" h={180} /><Ph cls="s12" h={300} /><Ph cls="s12" h={130} />
+    <Ph cls="s12" h={180} /><Ph cls="s6" h={360} /><Ph cls="s6" h={360} />
     <Ph cls="s12" h={330} /></div></div>
 export function ErrorCard({ e }) {
   const msg = e && e.message ? e.message : String(e)

@@ -19,7 +19,7 @@ import { SIM, connected } from '@/lib/data'
 import { Hold, Cp, FilingTable, IdLabel, Mark, Ini, CoMark, MoreLink, Muted, Note, OpenBtn, Rows, Section, St } from './bits'
 import { cn } from '@/lib/utils'
 import { MapButton, MapView } from './map'
-import { ChangeRow, Kpi, StepChart, events, kpis, yearsAgo } from './board'
+import { ChangeRow, events, kpis } from './board'
 
 const cpd = (v) => (/^\d/.test(v || '') ? <Cp v={v} /> : v)
 const BASE = import.meta.env.BASE_URL
@@ -72,10 +72,12 @@ export function CompanyHeader({ vm, nat, report }: any) {
         <div className="flex flex-wrap items-center gap-3 text-sm"><St label={vm.status.label} colour={vm.status.colour} />{vm.status.detail ? <St label={vm.status.detail} colour={vm.status.detailColour} /> : null}</div>
         <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine([<Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>, vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>, vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>])}</div>
-        {vm.address.oneLine ? <div className="text-sm leading-7">
-          {vm.address.postcode ? <span className="mr-2 inline-flex align-middle"><MapButton open={map} onToggle={setMap} /></span> : <MapPin className="mr-2 inline size-4 align-middle text-muted-foreground" />}
-          <Cp v={vm.address.oneLine} />
-          {natEl ? <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap align-middle">{natEl}</span> : null}</div> : null}
+        {/* Address line: the 24px Map button and a 24px line-height, so the button sits dead centre on the first line;
+            the flag rides inline at the end of the text in its own 24px box. */}
+        {vm.address.oneLine ? <div className="flex items-start gap-2 text-sm leading-6">
+          {vm.address.postcode ? <MapButton open={map} onToggle={setMap} className="shrink-0" /> : <span className="inline-flex h-6 shrink-0 items-center"><MapPin className="size-4 text-muted-foreground" /></span>}
+          <span className="min-w-0"><Cp v={vm.address.oneLine} />
+            {natEl ? <span className="ml-2 inline-flex h-6 items-center gap-1.5 whitespace-nowrap align-top">{natEl}</span> : null}</span></div> : null}
         {vm.otherRegister ? <Muted>Also registered with the <a className="underline underline-offset-4" href={vm.otherRegister.url} target="_blank" rel="noopener">{vm.otherRegister.body}</a>.</Muted> : null}
       </div>
       <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} extra={report} />
@@ -147,34 +149,39 @@ export function Ownership({ vm, wide = false }: any) {
   </Section>
 }
 
-/* Charges tile: always shown (Will, consultation 3). Empty state says so plainly. */
-export function Charges({ vm, limit = 3 }: any) {
-  const c = vm.charges
-  if (!c.available || !c.total) return <Section icon={Landmark} title="Charges" desc="None registered"><Muted>No charges registered against this company. A charge is security a lender takes over company assets, like a mortgage or debenture; none has been filed here.</Muted></Section>
+/* Charges tile: always shown (Will, consultation 3). Neutral wording (consultation 4): no warning colours, the summary
+   says plainly what's outstanding and what's been satisfied. ↗ opens the full Charges page. */
+const monthYear = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '')
+export function chargesSummary(c) {
+  if (!c.available || !c.total) return 'None registered'
   const out = c.outstanding, sat = c.satisfied
-  return <Section icon={Landmark} title="Charges" desc={`${out} outstanding · ${c.total} total`}>
-    <div className="flex h-2 overflow-hidden rounded-full bg-muted"><div className="bg-amber-500" style={{ width: (out / c.total) * 100 + '%' }} /><div className="bg-muted-foreground/30" style={{ width: (sat / c.total) * 100 + '%' }} /></div>
-    <div className="flex gap-4 text-xs text-muted-foreground"><span><span className="mr-1.5 inline-block size-2 rounded-full bg-amber-500" />{out} outstanding</span><span><span className="mr-1.5 inline-block size-2 rounded-full bg-muted-foreground/30" />{sat} satisfied</span>{c.lenders.slice(0, 3).map((l) => <span key={l.name}>{l.name} <b className="text-foreground">{l.n}</b></span>)}</div>
-    <div className="divide-y">{c.items.slice(0, limit).map((x, i) => { const d = x.description || x.secured; return <div key={i} className={cn('grid gap-1 py-2.5 text-sm', !x.outstanding && 'opacity-70')}>
-      <div className="flex justify-between gap-3"><span className="font-medium">{x.entitled.join(', ') || x.title}{x.moreEntitled ? ' and others' : ''}</span><span className={cn('shrink-0 text-xs font-semibold', x.outstanding ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>{x.statusLabel}</span></div>
+  if (!out) return `All ${c.total} charge${c.total === 1 ? '' : 's'} satisfied` + (c.complete && c.lastSatisfiedIso ? ', latest ' + monthYear(c.lastSatisfiedIso) : '')
+  return `${out} outstanding` + (sat ? ` · ${sat} satisfied` : '')
+}
+export function Charges({ vm, limit = 3 }: any) {
+  const c = vm.charges, open = U.charges(vm.number)
+  if (!c.available || !c.total) return <Section icon={Landmark} title="Charges" desc="None registered"><Muted>No charges registered against this company. A charge is security a lender takes over company assets, like a mortgage or debenture; none has been filed here.</Muted></Section>
+  const lenders = c.lenders.slice(0, 3)
+  return <Section icon={Landmark} title="Charges" desc={chargesSummary(c)} action={<OpenBtn href={open} label="Open all charges" />}>
+    {lenders.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Held by</span>{lenders.map((l) => <span key={l.name}>{l.name} <b className="font-semibold text-foreground">{l.n}</b></span>)}</div> : null}
+    <div className="divide-y">{c.items.slice(0, limit).map((x, i) => { const d = [x.description, x.secured].find((t) => t && !/^n\/?a\.?$/i.test(t.trim())); return <div key={i} className="grid gap-1 py-2.5 text-sm">
+      <div className="flex justify-between gap-3"><span className="font-medium">{x.entitled.join(', ') || x.title}{x.moreEntitled ? ' and others' : ''}</span><span className={cn('shrink-0 text-xs font-semibold', x.outstanding ? 'text-foreground' : 'text-muted-foreground')}>{x.statusLabel}</span></div>
       <div className="text-xs text-muted-foreground">{x.title} · created {x.created}{x.code ? <> · <span className="font-mono">{x.code}</span></> : null}{x.satisfied ? ' · satisfied ' + x.satisfied : ''}</div>
       {x.features.length ? <div className="text-xs text-muted-foreground">{x.features.join(' · ')}</div> : null}
-      {d ? <div className="text-xs text-muted-foreground">{d.slice(0, 220)}{d.length > 220 ? '…' : ''}</div> : null}</div> })}</div>
-    {c.items.length > limit ? <Note>{c.items.length - limit} more charge{c.items.length - limit === 1 ? '' : 's'} not shown.</Note> : null}
+      {d ? <div className="line-clamp-2 text-xs text-muted-foreground">{d}</div> : null}</div> })}</div>
+    {c.total > limit ? <MoreLink href={open}>All {c.total} charges</MoreLink> : null}
   </Section>
 }
 
-/* Board tile: KPIs and the board-size step chart (last 10 years) on the left, the latest 8 changes on the right.
-   Board ↗ opens the Officers page on Changes. */
-export function Board({ vm, wide = true }: any) {
-  const all = vm.officers.all || [], ev = events(all), n = 8
+/* Officer changes tile (was Board): just the latest appointments and resignations, paired with Charges. The board-size
+   graph is gone from here and from the Officers page (consultation 4). ↗ opens the Officers page on Changes. */
+export function Board({ vm, n = 6 }: any) {
+  const all = vm.officers.all || [], ev = events(all)
   const k = kpis(all)
   const open = U.officers(vm.number, 'changes')
-  const chart = <StepChart all={all} from={yearsAgo(10)} height={150} />
-  const left = <div className="grid min-w-0 content-start gap-4"><div className="flex flex-wrap gap-x-8 gap-y-3"><Kpi label="In post" value={k.inPost} /><Kpi label="Average tenure" value={k.avg} /><Kpi label="Resigned in 5y" value={k.resigned5} /></div>{chart}</div>
-  const right = <div className="grid min-w-0 content-start gap-1"><div className="text-xs font-medium text-muted-foreground">Latest changes</div>{ev.length ? <ul className="divide-y">{ev.slice(0, n).map((e, i) => <ChangeRow key={i} e={e} compact />)}</ul> : <Muted>No dated appointments or resignations on record.</Muted>}{ev.length > n ? <MoreLink href={open}>All {ev.length} changes</MoreLink> : null}</div>
-  return <Section icon={ArrowLeftRight} title="Board" desc={`${k.inPost} in post · ${all.length} appointments on record`} action={<OpenBtn href={open} label="Open officer changes" />}>
-    <div className={cn('grid gap-6', wide && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]')}>{left}{right}</div>
+  return <Section icon={ArrowLeftRight} title="Officer changes" desc={`${k.inPost} in post · ${ev.length} change${ev.length === 1 ? '' : 's'} on record`} action={<OpenBtn href={open} label="Open officer changes" />}>
+    {ev.length ? <ul className="divide-y">{ev.slice(0, n).map((e, i) => <ChangeRow key={i} e={e} compact />)}</ul> : <Muted>No dated appointments or resignations on record.</Muted>}
+    {ev.length > n ? <MoreLink href={open}>All {ev.length} changes</MoreLink> : null}
   </Section>
 }
 

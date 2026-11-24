@@ -27,6 +27,7 @@ import { SearchPage } from '@/pages/Search'
 import { CompanyPage } from '@/pages/Company'
 import { OfficersPage } from '@/pages/Officers'
 import { FilingsPage } from '@/pages/Filings'
+import { ChargesPage } from '@/pages/Charges'
 import { PersonPage } from '@/pages/Person'
 import { SavedPage, AlertsPage, SettingsPage } from '@/pages/Misc'
 const PdfPage = lazy(() => import('@/pages/Pdf')) // react-pdf stays in its own chunk
@@ -134,6 +135,7 @@ export default function App() {
   else if (p[0] === 'search') page = <SearchPage route={route} />
   else if (p[0] === 'company' && p[2] === 'officers') page = <OfficersPage route={route} n={p[1]} />
   else if (p[0] === 'company' && p[2] === 'filings') page = <FilingsPage route={route} n={p[1]} />
+  else if (p[0] === 'company' && p[2] === 'charges') page = <ChargesPage route={route} n={p[1]} />
   else if (p[0] === 'company') page = <CompanyPage route={route} n={p[1]} />
   else if (p[0] === 'person') page = <PersonPage route={route} />
   else if (p[0] === 'saved') page = <SavedPage />

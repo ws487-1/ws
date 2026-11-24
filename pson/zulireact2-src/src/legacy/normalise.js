@@ -300,6 +300,7 @@
       entitled: ent, moreEntitled: !!c.more_than_four_persons_entitled,
       features, coversAll: !!p.floating_charge_covers_all,
       description: str(p.description), secured: str(c.secured_details && c.secured_details.description),
+      satisfiedIso: str(c.satisfied_on), number: c.charge_number || 0, raw: c,
     };
   }
   function charges(raw) {
@@ -308,7 +309,7 @@
     const total = raw.total_count || items.length, satisfied = raw.satisfied_count || 0, part = raw.part_satisfied_count || 0;
     const lenders = {}; for (const c of items) if (c.outstanding) for (const e of c.entitled) lenders[e] = (lenders[e] || 0) + 1;
     return { available: true, total, satisfied, partSatisfied: part, outstanding: Math.max(0, total - satisfied), items, loaded: items.length,
-      lenders: Object.entries(lenders).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n })), allAssets: items.some((c) => c.outstanding && c.coversAll) };
+      lenders: Object.entries(lenders).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n })), complete: items.length >= total, lastSatisfiedIso: items.map((c) => c.satisfiedIso).filter(Boolean).sort().pop() || '', allAssets: items.some((c) => c.outstanding && c.coversAll) };
   }
 
   /* ---------- insolvency ---------- */
@@ -578,7 +579,7 @@
       { key: 'age', label: 'Age', value: pr.ageYears == null ? '—' : pr.ageYears < 1 ? '< 1 year' : `${pr.ageYears} year${pr.ageYears === 1 ? '' : 's'}`, sub: pr.createdText ? 'Incorporated ' + pr.createdText : '' },
       { key: 'directors', label: vm.officerWord.many, value: String(o.counts.active), sub: o.counts.resigned ? `${o.counts.resigned} former` : 'none former', tone: o.counts.active ? '' : 'warn' },
       { key: 'owners', label: own.current.some((p) => p.role === 'Owner') ? 'Owners' : 'Significant control', value: own.current.length ? String(own.current.length) : own.exemptions.some((e) => e.current) ? 'Exempt' : '—', sub: own.current.length ? (own.current[0].controls[0] || own.current[0].role) : own.exemptions.some((e) => e.current) ? 'Listed company' : own.statements[0] ? (STATEMENT_SHORT[own.statements[0].code.replace(/-partnership$/, '')] || 'See statement') : 'None on the register' },
-      { key: 'charges', label: 'Charges', value: c.available ? String(c.outstanding) : '0', sub: c.available ? `outstanding of ${c.total}` : 'none registered', tone: c.allAssets ? 'warn' : '' },
+      { key: 'charges', label: 'Charges', value: c.available ? String(c.outstanding) : '0', sub: c.available ? `outstanding of ${c.total}` : 'none registered', tone: '' },
       { key: 'accounts', label: 'Last accounts', value: pr.accounts.lastMadeUp || 'None filed', sub: pr.accounts.lastType || '', tone: pr.accounts.overdue && pr.status.active ? 'bad' : '' },
       { key: 'yearend', label: 'Year end', value: pr.accounts.refDate || '—', sub: pr.accounts.nextPeriod ? 'Next period ends ' + pr.accounts.nextPeriod.split(' – ')[1] : '' },
       { key: 'filings', label: 'Filings', value: vm.filings.total.toLocaleString('en-GB'), sub: vm.filings.items[0] ? 'Latest ' + vm.filings.items[0].date : '' },

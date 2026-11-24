@@ -67,7 +67,7 @@ html[data-initials=solid] .ini { background: var(--primary); color: var(--primar
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
 .bento > * { min-width: 0; }
 .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
-@media (max-width: 1100px) { .s3 { grid-column: span 6; } .s4, .s5, .s7, .s8 { grid-column: span 12; } }
+@media (max-width: 1100px) { .s3 { grid-column: span 6; } .s4, .s5, .s6, .s7, .s8 { grid-column: span 12; } }
 @media (max-width: 640px) { .bento > * { grid-column: span 12 !important; } .bento > .s3 { grid-column: span 6 !important; } }
 .z-stack { display: grid; gap: var(--gap); }
 
@@ -151,6 +151,12 @@ html[data-t-staticon=off] [data-slot=card-header]:has(> .z-stat-ic) { grid-templ
 html:not(.z-vt) .z-content { animation: z-fade-in 140ms ease-out both; }
 .z-in, [data-slot=tabs-content] { animation: z-fade-in 140ms ease-out both; }
 .z-stagger > * { animation: z-fade-in 160ms ease-out both; animation-delay: calc(min(var(--i, 0), 20) * 14ms); }
+/* Light/dark switch (consultation 4): the whole window cross-fades in ~180ms. During it the content area joins the root
+   snapshot (no separate z-main fade). Browsers without View Transitions get a short colour transition instead. */
+html.z-theme .z-content { view-transition-name: none; }
+html.z-theme::view-transition-old(root) { animation: z-fade-out 180ms ease-in-out both; }
+html.z-theme::view-transition-new(root) { animation: z-fade-in 180ms ease-in-out both; }
+html.z-theme-css, html.z-theme-css *, html.z-theme-css *::before, html.z-theme-css *::after { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, fill 180ms ease !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
   .z-fade, .z-in, .z-content, .z-stagger > *, [data-slot=tabs-content] { animation: none !important; }

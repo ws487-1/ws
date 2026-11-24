@@ -14,8 +14,8 @@ import { cn } from '@/lib/utils'
 
 const ICONS = { age: Calendar, directors: Users, owners: ChartPie, charges: Landmark }
 const natCache = {}
-/* Company profile, layout C (Will's pick): Deadlines | People paired; Ownership, Board and Charges each a full-width
-   row so nothing stretches. Ownership and Charges always show, with an empty state when there's nothing on record. */
+/* Company profile, layout C (Will's pick): Deadlines | People paired; Ownership full width; Officer changes | Charges
+   paired again (consultation 4). Ownership and Charges always show, with an empty state when there's nothing on record. */
 export function CompanyPage({ route, n: raw }) {
   const n = normNumber(decodeURIComponent(raw || ''))
   const s = useLoad(() => loadCompany(n), [n], () => peekCompany(n))
@@ -46,8 +46,8 @@ export function CompanyPage({ route, n: raw }) {
         <div className="s4"><Deadlines vm={vm} /></div>
         <div className="s8"><People vm={vm} /></div>
         <div className="s12"><Ownership vm={vm} wide /></div>
-        <div className="s12"><Board vm={vm} /></div>
-        <div className="s12"><Charges vm={vm} /></div>
+        <div className="s6"><Board vm={vm} /></div>
+        <div className="s6"><Charges vm={vm} /></div>
         <div className="s12"><Filings vm={vm} /></div>
         {ukEst ? <><div className="s5"><Similar vm={vm} /></div><div className="s7"><UkEst vm={vm} /></div></> : <div className="s12"><Similar vm={vm} /></div>}
       </div>

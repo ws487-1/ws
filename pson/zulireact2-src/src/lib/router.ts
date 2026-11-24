@@ -29,6 +29,7 @@ export const U = {
   company: (n: string) => '#/company/' + encodeURIComponent(n),
   officers: (n: string, view?: string) => '#/company/' + encodeURIComponent(n) + '/officers' + (view ? '?view=' + view : ''),
   filings: (n: string) => '#/company/' + encodeURIComponent(n) + '/filings',
+  charges: (n: string) => '#/company/' + encodeURIComponent(n) + '/charges',
   person: (ids: string | string[]) => '#/person?id=' + [].concat(ids as any).map(encodeURIComponent).join(','),
   psc: (id: string) => '#/person?psc=' + encodeURIComponent(id),
   disq: (kind: string, id: string) => '#/person?disq=' + encodeURIComponent(id) + (kind === 'corporate' ? '&k=corporate' : ''),

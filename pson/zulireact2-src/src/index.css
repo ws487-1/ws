@@ -102,12 +102,14 @@ html[data-base=slate] {
   --sidebar: oklch(0.984 0.003 247.858); --sidebar-foreground: oklch(0.129 0.042 264.695); --sidebar-primary: oklch(0.208 0.042 265.755); --sidebar-primary-foreground: oklch(0.985 0 0); --sidebar-accent: oklch(0.968 0.007 247.896); --sidebar-accent-foreground: oklch(0.208 0.042 265.755); --sidebar-border: oklch(0.929 0.013 255.508); --sidebar-ring: oklch(0.704 0.04 256.788);
   --chart-1: oklch(0.208 0.042 265.755); --chart-2: oklch(0.704 0.04 256.788);
 }
+/* Zuli dark (consultation 4): neutral charcoal instead of shadcn's blue-tinted slate. Page/sidebar #0f0f10, main panel
+   #141416, cards and menus #18181b, raised fills #27272a. Light mode stays slate. */
 html.dark[data-base=slate] {
-  --background: oklch(0.129 0.042 264.695); --foreground: oklch(0.985 0 0); --card: oklch(0.208 0.042 265.755); --card-foreground: oklch(0.985 0 0); --popover: oklch(0.208 0.042 265.755); --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.929 0.013 255.508); --primary-foreground: oklch(0.208 0.042 265.755); --secondary: oklch(0.279 0.041 260.031); --secondary-foreground: oklch(0.985 0 0); --muted: oklch(0.279 0.041 260.031); --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031); --accent-foreground: oklch(0.985 0 0); --destructive: oklch(0.704 0.191 22.216); --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.551 0.027 264.364);
-  --sidebar: oklch(0.208 0.042 265.755); --sidebar-foreground: oklch(0.985 0 0); --sidebar-primary: oklch(0.929 0.013 255.508); --sidebar-primary-foreground: oklch(0.208 0.042 265.755); --sidebar-accent: oklch(0.279 0.041 260.031); --sidebar-accent-foreground: oklch(0.985 0 0); --sidebar-border: oklch(1 0 0 / 10%); --sidebar-ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.929 0.013 255.508); --chart-2: oklch(0.551 0.027 264.364);
+  --background: #141416; --foreground: #f4f4f5; --card: #18181b; --card-foreground: #f4f4f5; --popover: #18181b; --popover-foreground: #f4f4f5;
+  --primary: #e4e4e7; --primary-foreground: #18181b; --secondary: #27272a; --secondary-foreground: #f4f4f5; --muted: #27272a; --muted-foreground: #a1a1aa;
+  --accent: #27272a; --accent-foreground: #f4f4f5; --destructive: oklch(0.704 0.191 22.216); --border: rgb(255 255 255 / 9%); --input: rgb(255 255 255 / 14%); --ring: #71717a;
+  --sidebar: #0f0f10; --sidebar-foreground: #f4f4f5; --sidebar-primary: #e4e4e7; --sidebar-primary-foreground: #18181b; --sidebar-accent: #222225; --sidebar-accent-foreground: #f4f4f5; --sidebar-border: rgb(255 255 255 / 8%); --sidebar-ring: #71717a;
+  --chart-1: #e4e4e7; --chart-2: #71717a;
 }
 html[data-base=gray] {
   --background: oklch(1 0 0); --foreground: oklch(0.13 0.028 261.692); --card: oklch(1 0 0); --card-foreground: oklch(0.13 0.028 261.692); --popover: oklch(1 0 0); --popover-foreground: oklch(0.13 0.028 261.692);
@@ -126,7 +128,10 @@ html.dark[data-base=gray] {
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground; font-feature-settings: 'cv11'; -webkit-font-smoothing: antialiased; }
+  /* Overscroll (rubber-band past the top/bottom on macOS) shows the canvas: paint it the sidebar grey (charcoal in dark),
+     so the pull reveals plain empty space instead of white boxes. */
+  html, body { background-color: var(--sidebar); }
+  body { @apply text-foreground; font-feature-settings: 'cv11'; -webkit-font-smoothing: antialiased; }
   html { @apply font-sans; }
   a { color: inherit; text-decoration: none; }
 }
