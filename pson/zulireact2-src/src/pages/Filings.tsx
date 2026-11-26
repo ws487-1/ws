@@ -11,7 +11,7 @@ import { N } from '@/lib/legacy'
 import { ApiError, ch, normNumber } from '@/lib/data'
 import { useLoad, setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
-import { go, withParams, U } from '@/lib/router'
+import { go, withParams, U, canonical } from '@/lib/router'
 import { CompanyLine } from './Officers'
 
 const ALL = '__all'
@@ -21,7 +21,7 @@ export function FilingsPage({ route, n: raw }) {
   const g = (k) => route.q.get(k) || ''
   const cat = g('category'), from = g('from'), to = g('to'), text = g('q').trim()
   const page = Math.max(1, parseInt(g('page'), 10) || 1), per = 50
-  const path = '/company/' + n + '/filings'
+  const path = U.filings(n).slice(1)
   const nav = (o) => go(withParams(path, Object.assign({ category: cat, from, to, q: text }, o)))
   const [f, setF] = useState({ from, to, q: text })
   useEffect(() => setF({ from, to, q: text }), [route.key])
@@ -49,7 +49,7 @@ export function FilingsPage({ route, n: raw }) {
   }, [route.key])
   const name = s.data ? N.profile(s.data.prof).name : n
   useCrumbs([{ label: 'Companies', href: '#/search' }, { label: name, href: U.company(n) }, { label: 'Filing history' }], [name])
-  useEffect(() => { setTitle(s.data ? 'Filing history · ' + name : 'Filing history') }, [s.data])
+  useEffect(() => { setTitle(s.data ? 'Filing history · ' + name : 'Filing history'); if (s.data) canonical(U.filings(n, name)) }, [s.data, route.raw])
   const cats = Object.entries(N.FH_CAT).sort((a: any, b: any) => a[1].localeCompare(b[1]))
   if (s.err) return <div className="z-stack"><ErrorCard e={s.err} /></div>
   const d = s.data

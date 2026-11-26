@@ -2,7 +2,7 @@
 // Companies House access and page loaders, ported from /pson/zuli app.js (same endpoints, cache and error wording).
 import { N } from './legacy'
 import { SLOT, chKey, lsGet, lsObj, lsSet } from './store'
-import { U } from './router'
+import { U, rememberName } from './router'
 const API = 'https://api.company-information.service.gov.uk'
 export class ApiError extends Error { code: string; constructor(code, msg) { super(msg); this.code = code } }
 const TTL = 10 * 60 * 1000
@@ -79,6 +79,7 @@ async function loadCompanyRaw(n) {
   const act = (officers.items || []).filter((o) => !o.resigned_on).slice(0, 3)
   await Promise.all(act.map(async (o) => { const l = o.links && o.links.officer && o.links.officer.appointments; if (l) raw.appointments[l] = await ch(l + '?items_per_page=50').catch(() => null) }))
   const vm = N.company(raw)
+  rememberName('c:' + n, vm.name)
   vm.disq = disqByPn()
   return { raw, vm, ukEst: !!raw.ukEstablishments && !raw.ukEstablishments._http }
 }
@@ -227,8 +228,8 @@ export async function connected(vm, progress) {
   const BUDGET = 40, SHOW = 20
   let calls = 0
   const people = []
-  for (const o of vm.officers.active) if (o.officerId) people.push({ kind: 'officer', id: o.officerId, name: o.name, path: `/officers/${o.officerId}/appointments?items_per_page=50`, href: U.person(o.officerId) })
-  for (const p of vm.ownership.current) if (p.pscId && !p.secure) people.push({ kind: 'psc', id: p.pscId, name: p.name, path: `/persons-with-significant-control/${p.pscId}/notifications`, href: p.ukCompany ? U.company(p.ukCompany) : U.psc(p.pscId) })
+  for (const o of vm.officers.active) if (o.officerId) people.push({ kind: 'officer', id: o.officerId, name: o.name, path: `/officers/${o.officerId}/appointments?items_per_page=50`, href: U.person(o.officerId, o.name) })
+  for (const p of vm.ownership.current) if (p.pscId && !p.secure) people.push({ kind: 'psc', id: p.pscId, name: p.name, path: `/persons-with-significant-control/${p.pscId}/notifications`, href: p.ukCompany ? U.company(p.ukCompany, p.name) : U.psc(p.pscId, p.name) })
   const notes = []
   const maxPeople = Math.min(people.length, 25)
   if (people.length > maxPeople) notes.push(`Checked ${maxPeople} of ${people.length} current officers and PSCs.`)

@@ -6,20 +6,22 @@
    - Our Back button calls history.back() when the previous history entry is the origin, so scroll is restored and no loop
      is created; otherwise it navigates.
    - Scroll position is kept per route key in sessionStorage and restored on browser Back/Forward and our Back. */
+import { keyOf } from './router'
 const TK = 'zuli.trail', SK = 'zuli.scroll'
 const ss = { get(k, d) { try { return JSON.parse(sessionStorage.getItem(k) || 'null') ?? d } catch { return d } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)) } catch { /* blocked */ } } }
 const pathOf = (key) => String(key || '').replace(/^#/, '').split('?')[0] || '/'
-const curKey = () => (location.hash || '#/').replace(/^#/, '')
+/* Keys are the router's slug-free form, so /company/123/old-name and /company/123/new-name are the same page. */
+const curKey = () => keyOf(location.hash || '#/')
 const pageName = () => (document.title || '').replace(/ · Zuli$/, '') || 'previous page'
 export const trail = () => ss.get(TK, { at: '', items: [] })
 let lastKey = curKey(), samePage = false
 
 /* Called from a document-level click listener (see install()). */
 function record(toHref) {
-  const to = toHref.replace(/^#/, ''), from = curKey()
+  const to = keyOf(toHref), from = curKey()
   if (pathOf(to) === pathOf(from)) return
   const t = trail(), cap = 1
-  let items = (t.at === pathOf(from) ? t.items : []).concat({ key: from, name: pageName() })
+  let items = (t.at === pathOf(from) ? t.items : []).concat({ key: from, href: location.hash || '#/', name: pageName() })
   const loop = items.findIndex((x) => pathOf(x.key) === pathOf(to))
   if (loop >= 0) items = items.slice(0, loop) /* A → X → A: going "forward" to A collapses the loop */
   ss.set(TK, { at: pathOf(to), items: items.slice(-cap), pushed: true })
@@ -46,7 +48,7 @@ export function goBackTo(item, stepsBack) {
   const st = history.state || {}
   if (stepsBack === 1 && st.zprev && pathOf(st.zprev) === pathOf(item.key)) { history.back(); return }
   restoreNext = item.key
-  location.hash = '#' + item.key
+  location.hash = item.href || '#' + item.key
 }
 /* Scroll memory */
 let restoreNext = '', nextY = -1

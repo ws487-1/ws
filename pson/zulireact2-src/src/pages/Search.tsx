@@ -1,6 +1,7 @@
 // @ts-nocheck
+import { ClearAllButton } from '@/components/z/confirm'
 import { useEffect, useState } from 'react'
-import { Clock, Trash2, X, SlidersHorizontal } from 'lucide-react'
+import { Clock, X, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -22,7 +23,7 @@ const TYPES = [['companies', 'Companies'], ['people', 'People'], ['disqualified'
 const Row = ({ kind, name, href, right, meta, addr, extra }: any) => <div className="flex gap-3 py-3"><Mark kind={kind} name={name} /><div className="grid min-w-0 flex-1 gap-0.5">
   <div className="flex items-baseline justify-between gap-3"><a className="truncate font-medium hover:underline" href={href}>{name}</a><span className="shrink-0 text-sm">{right}</span></div>
   {meta ? <div className="text-xs text-muted-foreground">{meta}</div> : null}{addr ? <div className="text-xs text-muted-foreground">{addr}</div> : null}{extra}</div></div>
-const CoRow = ({ c, extra }: any) => <Row kind="company" name={c.name} href={U.company(c.number)} right={<St label={c.status} colour={c.colour} />} meta={['No. ' + c.number, c.type, c.created && 'Incorporated ' + c.created, c.ceased && 'Ceased ' + c.ceased].filter(Boolean).join(' · ')} addr={c.address} extra={extra} />
+const CoRow = ({ c, extra }: any) => <Row kind="company" name={c.name} href={U.company(c.number, c.name)} right={<St label={c.status} colour={c.colour} />} meta={['No. ' + c.number, c.type, c.created && 'Incorporated ' + c.created, c.ceased && 'Ceased ' + c.ceased].filter(Boolean).join(' · ')} addr={c.address} extra={extra} />
 
 async function run(r) {
   const q = (r.q.get('q') || '').trim(), g = (k) => r.q.get(k) || ''
@@ -65,13 +66,13 @@ async function run(r) {
     const per = 50, raw = await ch(`/search/officers?q=${encodeURIComponent(q)}&items_per_page=${per}&start_index=${(page - 1) * per}`)
     const res = N.searchOfficers(raw)
     if (!res.groups.length) return { msg: 'No people found.' }
-    return { rows: res.groups.map((x) => <Row key={x.ids.join(',')} kind="person" name={x.name} href={U.person(x.ids)} right={<span className="text-xs text-muted-foreground">{x.count} appointment{x.count === 1 ? '' : 's'}</span>} meta={(x.born ? 'Born ' + x.born : 'Date of birth not shown') + (x.ids.length > 1 ? ` · ${x.ids.length} Companies House records` : '')} addr={x.addresses[0]} />),
+    return { rows: res.groups.map((x) => <Row key={x.ids.join(',')} kind="person" name={x.name} href={U.person(x.ids, x.name)} right={<span className="text-xs text-muted-foreground">{x.count} appointment{x.count === 1 ? '' : 's'}</span>} meta={(x.born ? 'Born ' + x.born : 'Date of birth not shown') + (x.ids.length > 1 ? ` · ${x.ids.length} Companies House records` : '')} addr={x.addresses[0]} />),
       total: res.total, pager: pg(per, Math.min(res.total, 1000), res.loaded, (p) => '#' + withParams('/search', { q, type: 'people', page: p })) }
   }
   const per = 20, raw = await ch(`/search/disqualified-officers?q=${encodeURIComponent(q)}&items_per_page=${per}&start_index=${(page - 1) * per}`)
   const res = N.searchDisqualified(raw)
   if (!res.items.length) return { msg: 'No disqualified directors found.' }
-  return { rows: res.items.map((d) => <Row key={d.id} kind={d.kind === 'corporate' ? 'company' : 'person'} name={d.name} href={U.disq(d.kind, d.id)} meta={d.description} addr={d.address} />), total: res.total, pager: pg(per, Math.min(res.total, 1000), res.items.length, (p) => '#' + withParams('/search', { q, type: 'disqualified', page: p })) }
+  return { rows: res.items.map((d) => <Row key={d.id} kind={d.kind === 'corporate' ? 'company' : 'person'} name={d.name} href={U.disq(d.kind, d.id, d.name)} meta={d.description} addr={d.address} />), total: res.total, pager: pg(per, Math.min(res.total, 1000), res.items.length, (p) => '#' + withParams('/search', { q, type: 'disqualified', page: p })) }
 }
 
 /* Recently viewed, full list: All / Companies / People tabs, text and status filters like Saved; latest 10, 'Show 10
@@ -88,7 +89,7 @@ function Viewed() {
   const rm = (k) => { const prev = viewedList(), x = prev.filter((r) => viewKey(r) !== k); saveViewed(x); setL(x); note('Removed from recently viewed', { action: undo(prev) }) }
   const clearAll = () => { const prev = viewedList(); saveViewed([]); setL([]); note('Cleared recently viewed', { action: undo(prev) }) }
   const stOf = (r) => { if (r.type === 'company') return r.status ? <St label={r.status} colour={r.colour} /> : null; const i = stateInfo(stateOf(r)); return i ? <St label={i.label} colour={i.colour} /> : null }
-  return <Section icon={Clock} title="Recently viewed" desc={l.length + ' in this browser'} action={<Button variant="ghost" size="sm" onClick={clearAll}><Trash2 />Clear all</Button>}>
+  return <Section icon={Clock} title="Recently viewed" desc={l.length + ' in this browser'} action={<ClearAllButton count={l.length} onConfirm={clearAll} title="Clear recently viewed?" body={`This removes all ${l.length} page${l.length === 1 ? '' : 's'} from your recently viewed list in this browser. Saved items aren't affected.`} />}>
     <div className="grid gap-3"><ListFilter f={f} all={l} label="Search recently viewed" isPerson={isPV} />
     <Hold k={f.kind + '|' + f.status}>{!list.length ? <Muted>Nothing recently viewed matches.</Muted> : <div className="divide-y z-in" key={f.kind + f.status}>{list.slice(0, shown).map((r) => { const st = stOf(r); return <div className="flex items-center gap-3 py-2.5" key={viewKey(r)}><Mark kind={r.type === 'company' ? 'company' : 'person'} name={r.name} /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={viewHref(r)}>{r.name}</a><span className="text-xs text-muted-foreground">{st}{st ? ' · ' : ''}{[r.type === 'company' && 'No. ' + r.id, fmtWhen(r.t) && 'Viewed ' + fmtWhen(r.t)].filter(Boolean).join(' · ')}</span></div>
       <Button variant="ghost" size="icon-sm" onClick={() => rm(viewKey(r))} aria-label={'Remove ' + r.name + ' from recently viewed'}><X /></Button></div> })}</div>}</Hold>

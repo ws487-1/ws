@@ -119,15 +119,15 @@ function PersonRow({ p, vm }) {
   const total = ap && ap.total > ap.items.length ? ap.total - 1 : other.length
   const dq = vm.disq && p.personNumber && vm.disq[p.personNumber]
   return <div className="flex items-center gap-3 py-2.5">{p.corporate ? <CoMark /> : <Ini name={p.name} />}
-    <div className="grid min-w-0 flex-1 gap-0.5"><div className="flex flex-wrap items-center gap-x-2 text-sm font-medium">{p.officerId ? <a className="truncate hover:underline" href={U.person(p.officerId)}>{p.name}</a> : <span className="truncate">{p.name}</span>}<IdLabel x={p.idState} />{dq ? <a className="text-xs font-semibold text-destructive" href={U.person(p.officerId)}>Disqualified director</a> : null}</div>
+    <div className="grid min-w-0 flex-1 gap-0.5"><div className="flex flex-wrap items-center gap-x-2 text-sm font-medium">{p.officerId ? <a className="truncate hover:underline" href={U.person(p.officerId, p.name)}>{p.name}</a> : <span className="truncate">{p.name}</span>}<IdLabel x={p.idState} />{dq ? <a className="text-xs font-semibold text-destructive" href={U.person(p.officerId, p.name)}>Disqualified director</a> : null}</div>
       <div className="text-xs text-muted-foreground">{p.roleLabel}{p.resigned ? <> · resigned {cpd(p.resigned)}</> : p.appointed ? <> · since {cpd(p.appointed)}</> : null}{p.tenureYears != null && !p.resigned ? ` (${p.tenureYears}y)` : ''}</div></div>
-    {other.length && p.officerId ? <Button variant="ghost" size="sm" className="hidden text-muted-foreground sm:inline-flex" asChild><a href={U.person(p.officerId)}>{total} other</a></Button> : null}
+    {other.length && p.officerId ? <Button variant="ghost" size="sm" className="hidden text-muted-foreground sm:inline-flex" asChild><a href={U.person(p.officerId, p.name)}>{total} other</a></Button> : null}
   </div>
 }
 export function People({ vm, limit = 6 }) {
   const of = vm.officers, w = vm.officerWord || { many: 'Officers' }, act = of.active
   const more = [act.length > limit && `${act.length - limit} more current`, of.counts.resigned && `${of.counts.resigned} former`].filter(Boolean).join(' and ')
-  return <Section icon={UsersRound} title={w.many === 'Officers' ? 'People' : w.many} desc={of.counts.active + ' active' + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '')} action={<OpenBtn href={U.officers(vm.number, 'table')} label="Open the full officers list" />}>
+  return <Section icon={UsersRound} title={w.many} desc={of.counts.active + ' active' + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '')} action={<OpenBtn href={U.officers(vm.number, 'table')} label="Open the full officers list" />}>
     {act.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{Object.entries(of.roleCounts).map(([k, v]: any) => <span key={k}><b className="font-semibold text-foreground">{v}</b> {k.toLowerCase()}{v > 1 ? 's' : ''}</span>)}
       {of.medianAge ? <span>Median age <b className="font-semibold text-foreground">{of.medianAge}</b></span> : null}{of.nationalities[0] ? <span>{of.nationalities.slice(0, 2).map((n) => n.name).join(', ')}</span> : null}{of.verifiedCount ? <span>ID verified <b className="font-semibold text-foreground">{of.verifiedCount}/{of.active.length}</b></span> : null}</div> : null}
     {act.length ? <div className="divide-y">{act.slice(0, limit).map((p, i) => <PersonRow key={i} p={p} vm={vm} />)}</div> : <Muted>No current {w.many.toLowerCase()}.</Muted>}
@@ -135,7 +135,7 @@ export function People({ vm, limit = 6 }) {
   </Section>
 }
 
-const pscName = (p) => (p.ukCompany ? <a className="hover:underline" href={U.company(p.ukCompany)}>{p.name}</a> : p.pscId && !p.secure ? <a className="hover:underline" href={U.psc(p.pscId)}>{p.name}</a> : p.name)
+const pscName = (p) => (p.ukCompany ? <a className="hover:underline" href={U.company(p.ukCompany, p.name)}>{p.name}</a> : p.pscId && !p.secure ? <a className="hover:underline" href={U.psc(p.pscId, p.name)}>{p.name}</a> : p.name)
 export function Ownership({ vm, wide = false }: any) {
   const w = vm.ownership
   const empty = !w.current.length && !w.ceased.length && !w.notes.length
@@ -254,7 +254,7 @@ export function History({ items, o }) {
   </Section>
 }
 
-const SimRows = ({ items }) => <div className="divide-y">{items.map((x) => <div key={x.number} className="flex items-center gap-3 py-2"><CoMark className="size-7" /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={U.company(x.number)}>{x.name}</a><span className="truncate text-xs text-muted-foreground">{[x.town, x.postcode, x.generic ? 'general activity code' : ''].filter(Boolean).join(' · ')}</span></div><span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{x.ageYears != null ? x.ageYears + 'y' : ''}</span><span className="font-mono text-xs text-muted-foreground">{x.number}</span></div>)}</div>
+const SimRows = ({ items }) => <div className="divide-y">{items.map((x) => <div key={x.number} className="flex items-center gap-3 py-2"><CoMark className="size-7" /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={U.company(x.number, x.name)}>{x.name}</a><span className="truncate text-xs text-muted-foreground">{[x.town, x.postcode, x.generic ? 'general activity code' : ''].filter(Boolean).join(' · ')}</span></div><span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{x.ageYears != null ? x.ageYears + 'y' : ''}</span><span className="font-mono text-xs text-muted-foreground">{x.number}</span></div>)}</div>
 function SimBody({ k, vm }) {
   const [prog, setProg] = useState('')
   const s = useLoad(() => (k === 'connected' ? connected(vm, setProg) : SIM[k](vm)), [k, vm.number])
@@ -262,7 +262,7 @@ function SimBody({ k, vm }) {
   if (s.err) return <Muted className="text-destructive">{s.err.message || String(s.err)}</Muted>
   const d = s.data, notes = (d.notes || []).filter(Boolean).map((t) => <Note key={t}>{t}</Note>)
   if (k === 'connected') return <div className="grid gap-2"><Note>Companies sharing a director or owner with this company (matched by Companies House ID)</Note>
-    {d.rows.length ? <div className="divide-y">{d.rows.map((r) => <div className="grid gap-0.5 py-2" key={r.number}><div className="flex items-center justify-between gap-2"><a className="truncate text-sm font-medium hover:underline" href={U.company(r.number)}>{r.name}</a><St label={r.status} colour={r.colour} /></div><span className="text-xs text-muted-foreground">Linked through {r.links.slice(0, 3).map((l, i) => <span key={i}>{i ? '; ' : ''}{l.href ? <a className="underline-offset-4 hover:underline" href={l.href}>{l.name}</a> : l.name}, {l.role.toLowerCase()}</span>)}{r.links.length > 3 ? ` and ${r.links.length - 3} more` : ''}</span></div>)}</div> : null}{notes}</div>
+    {d.rows.length ? <div className="divide-y">{d.rows.map((r) => <div className="grid gap-0.5 py-2" key={r.number}><div className="flex items-center justify-between gap-2"><a className="truncate text-sm font-medium hover:underline" href={U.company(r.number, r.name)}>{r.name}</a><St label={r.status} colour={r.colour} /></div><span className="text-xs text-muted-foreground">Linked through {r.links.slice(0, 3).map((l, i) => <span key={i}>{i ? '; ' : ''}{l.href ? <a className="underline-offset-4 hover:underline" href={l.href}>{l.name}</a> : l.name}, {l.role.toLowerCase()}</span>)}{r.links.length > 3 ? ` and ${r.links.length - 3} more` : ''}</span></div>)}</div> : null}{notes}</div>
   if (d.empty) return <div className="grid gap-2"><Muted>{d.empty}</Muted>{notes}</div>
   return <div className="grid gap-2"><SimRows items={d.items} />{notes}</div>
 }

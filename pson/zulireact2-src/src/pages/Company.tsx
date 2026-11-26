@@ -9,7 +9,7 @@ import { useLoad, setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
 import { useTweaks } from '@/lib/tweaks'
 import { addViewed } from '@/lib/store'
-import { U } from '@/lib/router'
+import { U, canonical } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
 const ICONS = { age: Calendar, directors: Users, owners: ChartPie, charges: Landmark }
@@ -31,6 +31,7 @@ export function CompanyPage({ route, n: raw }) {
     let live = true; nation(vm).then((x) => { natCache[n] = x; live && setNat(x) }).catch(() => {})
     return () => { live = false }
   }, [s.data])
+  useEffect(() => { if (s.data) canonical(U.company(s.data.vm.number, s.data.vm.name)) }, [s.data, route.raw])
   if (s.loading) return <ProfileSkeleton />
   if (s.err) return <ErrorCard e={s.err} />
   const { vm, ukEst } = s.data

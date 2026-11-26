@@ -1,6 +1,7 @@
 // @ts-nocheck
 /* Company report as a PDF, laid out with @react-pdf/renderer (MIT): flexbox boxes, automatic page breaks,
    table headers repeated on every page a table spans, rows never split, headings kept with their first rows. */
+import { U } from '@/lib/router'
 import { Document, Page, View, Text, Image, Font, StyleSheet, Link } from '@react-pdf/renderer'
 import g400 from '@fontsource/geist/files/geist-latin-400-normal.woff?url'
 import g500 from '@fontsource/geist/files/geist-latin-500-normal.woff?url'
@@ -102,12 +103,12 @@ export function ReportDoc({ vm, nation, logo, generated, base, pages, toc, opt: 
       <Image src={logo} style={{ height: 22, width: opt.logoW }} />
       <View style={{ flexGrow: 1, justifyContent: 'center' }}>
         <Text style={{ fontSize: 9, color: MUTED, letterSpacing: 1.2, marginBottom: 10 }}>COMPANY REPORT</Text>
-        <Lk src={zuli('#/company/' + vm.number)} style={{ color: INK, textDecoration: 'none' }}><Text style={s.cover}>{vm.name}</Text></Lk>
+        <Lk src={zuli(U.company(vm.number, vm.name))} style={{ color: INK, textDecoration: 'none' }}><Text style={s.cover}>{vm.name}</Text></Lk>
         <Text style={{ marginTop: 14, fontSize: 11, color: MUTED }}><Text style={{ color: stColour, fontWeight: 700 }}>{st.label}{st.detail ? ' – ' + st.detail : ''}</Text>{'   ·   '}Company no. {vm.number}</Text>
         <View style={{ width: 56, height: 3, backgroundColor: BLUE, marginTop: 26 }} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 0.6, borderTopColor: LINE, paddingTop: 8, fontSize: 8.5, color: MUTED }}>
-        <Text>Generated {generated}</Text>{opt.links ? <Link src={zuli('#/company/' + vm.number)} style={{ color: MUTED, textDecoration: 'none' }}>View on Zuli</Link> : <Text>{vm.number}</Text>}
+        <Text>Generated {generated}</Text>{opt.links ? <Link src={zuli(U.company(vm.number, vm.name))} style={{ color: MUTED, textDecoration: 'none' }}>View on Zuli</Link> : <Text>{vm.number}</Text>}
       </View>
     </Page> : null}
 
@@ -151,7 +152,7 @@ export function ReportDoc({ vm, nation, logo, generated, base, pages, toc, opt: 
 
       {on.officers ? <Sec id="officers" outline={opt.outline} pages={pages} title="Current officers" desc={`${of.counts.active} active · ${of.counts.resigned} resigned`}>
         <Table empty="No current officers on record." rows={of.active} cols={[
-          { h: 'Name', cell: (o) => <View>{o.officerId ? <Lk src={zuli('#/person?id=' + encodeURIComponent(o.officerId))} style={s.a}>{o.name}</Lk> : <Text>{o.name}</Text>}<Text style={s.sub}>{[o.occupation, o.address].filter(Boolean).join(' · ')}</Text></View> },
+          { h: 'Name', cell: (o) => <View>{o.officerId ? <Lk src={zuli(U.person(o.officerId, o.name))} style={s.a}>{o.name}</Lk> : <Text>{o.name}</Text>}<Text style={s.sub}>{[o.occupation, o.address].filter(Boolean).join(' · ')}</Text></View> },
           { h: 'Role', w: 70, cell: (o) => <T>{o.roleLabel}</T> },
           { h: 'Appointed', w: 72, cell: (o) => <Two a={o.appointed || o.appointedBefore} b={o.appointedIso ? tenure(o.appointedIso, today) : ''} /> },
           { h: 'Nationality', w: 78, cell: (o) => <Two a={o.nationality} b={o.residence} /> },
@@ -161,7 +162,7 @@ export function ReportDoc({ vm, nation, logo, generated, base, pages, toc, opt: 
 
       {on.former ? <Sec id="former" outline={opt.outline} pages={pages} title="Former officers" desc={`${of.former.length} on record`}>
         <Table empty="No former officers on record." rows={of.former} cols={[
-          { h: 'Name', cell: (o) => o.officerId ? <Lk src={zuli('#/person?id=' + encodeURIComponent(o.officerId))} style={s.a}>{o.name}</Lk> : <T>{o.name}</T> },
+          { h: 'Name', cell: (o) => o.officerId ? <Lk src={zuli(U.person(o.officerId, o.name))} style={s.a}>{o.name}</Lk> : <T>{o.name}</T> },
           { h: 'Role', w: 80, cell: (o) => <T>{o.roleLabel}</T> },
           { h: 'Appointed', w: 72, cell: (o) => <T>{o.appointed || o.appointedBefore}</T> },
           { h: 'Resigned', w: 72, cell: (o) => <T>{o.resigned}</T> },
@@ -171,7 +172,7 @@ export function ReportDoc({ vm, nation, logo, generated, base, pages, toc, opt: 
 
       {on.ownership ? <Sec id="ownership" outline={opt.outline} pages={pages} title="Ownership" desc={own.current.length ? `${own.current.length} current PSC${own.current.length === 1 ? '' : 's'}${own.counts.ceased ? ' · ' + own.counts.ceased + ' ceased' : ''}` : ''}>
         <Table empty={own.statements && own.statements.length ? own.statements.map((x) => x.plain || '').filter(Boolean).join(' ') || 'No persons with significant control on record.' : 'No persons with significant control on record.'} rows={own.current} cols={[
-          { h: 'Person with significant control', cell: (p) => <Two a={p.ukCompany ? <Lk src={zuli('#/company/' + p.ukCompany)} style={s.a}>{p.name}</Lk> : p.name} b={[p.kindLabel, p.nationality, p.registration && p.registration.number ? 'Company no. ' + p.registration.number : ''].filter(Boolean).join(' · ')} /> },
+          { h: 'Person with significant control', cell: (p) => <Two a={p.ukCompany ? <Lk src={zuli(U.company(p.ukCompany, p.name))} style={s.a}>{p.name}</Lk> : p.name} b={[p.kindLabel, p.nationality, p.registration && p.registration.number ? 'Company no. ' + p.registration.number : ''].filter(Boolean).join(' · ')} /> },
           { h: 'Control', w: 190, cell: (p) => <Two a={p.summary ? p.summary.main : p.band} b={p.summary && p.summary.other} /> },
           { h: 'Notified', w: 62, cell: (p) => <T>{p.notified}</T> },
         ]} />
@@ -201,7 +202,7 @@ export function ReportDoc({ vm, nation, logo, generated, base, pages, toc, opt: 
         <Table empty="No dated officer changes on record." rows={changes} cols={[
           { h: 'Date', w: 64, cell: (e) => <T>{e.date}</T> },
           { h: 'Change', w: 70, cell: (e) => <Text style={{ fontWeight: 700, fontSize: 7.6, letterSpacing: 0.3, color: e.kind === 'Appointed' ? TONE.ok : MUTED }}>{e.kind.toUpperCase()}</Text> },
-          { h: 'Officer', cell: (e) => e.o.officerId ? <Lk src={zuli('#/person?id=' + encodeURIComponent(e.o.officerId))} style={s.a}>{e.o.name}</Lk> : <T>{e.o.name}</T> },
+          { h: 'Officer', cell: (e) => e.o.officerId ? <Lk src={zuli(U.person(e.o.officerId, e.o.name))} style={s.a}>{e.o.name}</Lk> : <T>{e.o.name}</T> },
           { h: 'Role', w: 96, cell: (e) => <T>{e.o.roleLabel}</T> },
           { h: 'Tenure', w: 50, right: true, cell: (e) => <Text style={{ color: MUTED }}>{e.kind === 'Resigned' && e.o.appointedIso ? tenure(e.o.appointedIso, e.o.resignedIso) : ''}</Text> },
         ]} />

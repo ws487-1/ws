@@ -20,11 +20,9 @@ export const T = Object.freeze({
   cardHead: 'plain', statIcon: 'on', statSize: 'default', rows: 'default', rowHover: 'on', barRadius: 2, avatar: 'circle',
   links: 'always', focus: 'stock', scrollbar: 'stock',
   /* company page */
-  pscCols: '2', boardN: '8', offView: 'timeline', tlSort: 'current', tlColour: 'status', tlLabels: 'on', bigRange: '10y',
+  pscCols: '2', boardN: '8',
   /* filings */
   fRow: 'zebra', fHover: 'both', fType: 'shown', fRows: '8',
-  /* map: Zuli blue, inline under the overview */
-  mapTint: 'accent', mapStreets: 'on', mapPoi: 'off', mapHouse: 'on', mapZoom: 17, mapPitch: 60, mapBearing: -20,
   /* flags */
   flag: 'country', flagSize: '16', flagShape: 'rect', flagEdge: 'shadow', personFlags: 'residence',
   /* ID verification */

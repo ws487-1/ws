@@ -1,12 +1,13 @@
 // @ts-nocheck
-/* Company map (MapLibre GL 6, BSD-3; tiles from OpenFreeMap, free, attribution kept). Lazy-loaded on first open.
-   Fixed to the "Zuli blue" variant with Will's last panel values: opens inline under the overview, pin marker, house
-   numbers, flat 3D buildings, zoom 17, pitch 60, bearing −20, fly-in, terrain. Dark mode swaps Positron for Dark.
-   No maps on person pages. "Open in Google/Apple Maps" search by the address text, not coordinates. */
+/* Company map (MapLibre GL, BSD-3), lazy-loaded on first open. Consultation 5: plain satellite imagery, no theming
+   (Esri World Imagery raster tiles, top-down, with Esri's required attribution always visible), the pin on the registered
+   office. Same in light and dark. No maps on person pages. "Open in Google/Apple Maps" search by the address text.
+   Licence note: Esri's public World Imagery endpoint is fine for development and light use with attribution; production use
+   should go through a (free-tier) ArcGIS Location Platform account and key. See the consultation 5 report. */
 import { useEffect, useRef, useState } from 'react'
 import { MapPin, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { T, reducedMotion } from '@/lib/tweaks'
+import { reducedMotion } from '@/lib/tweaks'
 
 const BLUE = '#245091'
 const geoCache = {}
@@ -28,58 +29,34 @@ const loadML = () => (mlP ||= Promise.all([import('maplibre-gl'), import('maplib
 /* Search links: the address as typed on the register, so Google/Apple show the place name and the right entrance. */
 export const mapsLinks = (address) => { const q = encodeURIComponent(address || ''); return { google: 'https://www.google.com/maps/search/?api=1&query=' + q, apple: 'https://maps.apple.com/?q=' + q } }
 
-function theme(map, dark) {
-  const L = map.getStyle().layers
-  const sp = (id, p, v) => { try { map.setPaintProperty(id, p, v) } catch { /* layer lacks prop */ } }
-  const vis = (id, on) => { try { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none') } catch { /* ignore */ } }
-  for (const l of L) {
-    const sl = l['source-layer'] || ''
-    if (!dark) {
-      if (l.id === 'background') sp(l.id, 'background-color', '#eef2f8')
-      if (sl === 'water' && l.type === 'fill') sp(l.id, 'fill-color', '#c9d6ea')
-      if (l.type === 'line' && sl === 'transportation' && !/casing/.test(l.id)) sp(l.id, 'line-color', '#ffffff')
-      if ((sl === 'park' || sl === 'landcover') && l.type === 'fill') sp(l.id, 'fill-color', '#dfe7f2')
-      if (l.type === 'symbol') { sp(l.id, 'text-color', '#33507a'); sp(l.id, 'text-halo-color', '#eef2f8') }
-    }
-    if (sl === 'housenumber') vis(l.id, true)
-    if (sl === 'poi') vis(l.id, false)
-  }
-  if (map.getLayer('building-3d')) map.removeLayer('building-3d')
-  if (map.getLayer('building')) vis('building', false)
-  const lab = L.find((l) => l.type === 'symbol')?.id
-  try {
-    map.addLayer({ id: 'z-b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13, filter: ['!=', ['get', 'hide_3d'], true],
-      paint: { 'fill-extrusion-color': dark ? '#33415c' : '#cfd8e8', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } }, lab)
-    map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.35 })
-  } catch (e) { console.warn('3D buildings', e) }
-  try {
-    map.addSource('z-dem', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Terrain: Mapzen / AWS Terrain Tiles' })
-    map.addLayer({ id: 'z-hs', type: 'hillshade', source: 'z-dem', paint: { 'hillshade-shadow-color': '#33507a', 'hillshade-exaggeration': 0.5 } }, lab)
-    map.setTerrain({ source: 'z-dem', exaggeration: 1.5 })
-  } catch (e) { console.warn('terrain', e) }
+const SAT = {
+  version: 8,
+  sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    attribution: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community' } },
+  layers: [{ id: 'sat', type: 'raster', source: 'sat' }],
 }
+const ZOOM = 18
 
 export function MapView({ postcode, address, height = 320 }) {
   const el = useRef(null)
   const [st, setSt] = useState('loading')
-  const dark = document.documentElement.classList.contains('dark')
   useEffect(() => {
     let map, live = true
     ;(async () => {
       const [M, at] = await Promise.all([loadML(), geocode(postcode)])
       if (!live) return
       if (!at) { setSt('nogeo'); return }
-      const intro = !reducedMotion(), z = T.mapZoom, pitch = T.mapPitch, bearing = T.mapBearing
-      map = new M.Map({ container: el.current, style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'positron'), center: at, zoom: intro ? 11 : z, pitch: intro ? 0 : pitch, bearing: intro ? 0 : bearing, maxPitch: 70,
-        cooperativeGestures: true, attributionControl: { compact: true } })
-      map.addControl(new M.NavigationControl({ visualizePitch: true }), 'top-right')
-      map.on('style.load', () => theme(map, dark))
+      const intro = !reducedMotion()
+      map = new M.Map({ container: el.current, style: SAT, center: at, zoom: intro ? 15 : ZOOM, maxZoom: 19, pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false,
+        cooperativeGestures: true, attributionControl: { compact: false } })
+      map.touchZoomRotate.disableRotation()
+      map.addControl(new M.NavigationControl({ showCompass: false }), 'top-right')
       new M.Marker({ color: BLUE }).setLngLat(at).addTo(map)
-      map.once('load', () => { if (!live) return; setSt('ok'); if (intro) map.flyTo({ center: at, zoom: z, pitch, bearing, duration: 2200, essential: false }) })
+      map.once('load', () => { if (!live) return; setSt('ok'); if (intro) map.flyTo({ center: at, zoom: ZOOM, duration: 1400, essential: false }) })
       map.on('error', (e) => console.warn('map', e && e.error))
     })().catch((e) => { console.error(e); live && setSt('err') })
     return () => { live = false; try { map && map.remove() } catch { /* ignore */ } }
-  }, [postcode, dark])
+  }, [postcode])
   const ln = mapsLinks(address)
   return <div className="grid gap-2">
     <div className="relative overflow-hidden rounded-md border bg-muted" style={{ height }}>

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { ClearAllButton } from '@/components/z/confirm'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Sun, Moon, Monitor, SunMoon } from 'lucide-react'
 import { useTweaks } from '@/lib/tweaks'
@@ -15,7 +16,7 @@ import { N } from '@/lib/legacy'
 import { setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
 import { note } from '@/lib/toast'
-import { chKey, cleanKey, restoreSaved, removeSaved, saved, savedHref, savedKey, setChKey } from '@/lib/store'
+import { SLOT, lsSet, chKey, cleanKey, restoreSaved, removeSaved, saved, savedHref, savedKey, setChKey } from '@/lib/store'
 
 /* Saved: one list of companies and people, newest first, with All / Companies / People tabs, a text filter and the
    full status menu (shared with Recently viewed). */
@@ -27,9 +28,10 @@ export function SavedPage() {
   const all = saved().slice().sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)))
   const list = applyListFilter(all, f, isP, (x) => [x.name, x.number, x.town, x.sub].join(' '))
   const when = (x) => (x.noDate ? '' : x.dateOnly ? 'saved ' + N.fmtDate(x.savedAt.slice(0, 10)) : 'saved ' + N.fmtDate(x.savedAt.slice(0, 10)) + ', ' + new Date(x.savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))
+  const clearAll = () => { const prev = saved(); lsSet(SLOT.saved, []); bump((n) => n + 1); note('Cleared saved', { action: { label: 'Undo', onClick: () => { lsSet(SLOT.saved, prev); bump((n) => n + 1) } } }) }
   const pst = (x) => { const i = stateInfo(stateOf(x)); return i && i.v.startsWith('p:') ? <St label={i.label} colour={i.colour} /> : null }
   return <div className="z-stack">
-    <PageHead title="Saved" desc="Companies and people you have saved in this browser, newest first." />
+    <PageHead title="Saved" desc="Companies and people you have saved in this browser, newest first." action={<ClearAllButton count={all.length} onConfirm={clearAll} title="Clear everything you've saved?" body={`This removes all ${all.length} saved compan${all.length === 1 ? 'y or person' : 'ies and people'} from this browser.`} />} />
     <Card><CardContent className="grid gap-4">
       <ListFilter f={f} all={all} label="Search saved" isPerson={isP} />
       <Hold k={f.kind + '|' + f.status}>{!all.length ? <Muted>Nothing saved yet. Use Save on a company or person page.</Muted> : !list.length ? <Muted>Nothing saved matches.</Muted> :

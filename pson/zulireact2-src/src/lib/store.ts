@@ -22,6 +22,8 @@ export function saved() {
   const raw = lsGet(SLOT.saved); if (!Array.isArray(raw)) return []
   let changed = false; const n = raw.length
   const list = raw.filter((x) => x && typeof x === 'object').map((x, i) => {
+    /* Consultation 5 URLs: stored person links move from #/person?… to #/officer|psc|disqualified/<id>/<name>. */
+    if (x.kind === 'person' && /^#\/person\?/.test(x.href || '')) { changed = true; x = Object.assign({}, x, { href: savedHref(x) }) }
     if (x.kind && /T/.test(x.savedAt || '')) return x
     changed = true
     const day = /^\d{4}-\d{2}-\d{2}$/.test(x.savedAt || '') ? Date.parse(x.savedAt + 'T00:00:00Z') : Date.UTC(2000, 0, 1)
@@ -44,8 +46,8 @@ export const removeSaved = (k) => lsSet(SLOT.saved, saved().filter((x) => savedK
 const VIEW_MAX = 100
 const viewOk = (r) => !!r && typeof r === 'object' && ['company', 'person', 'corporate'].includes(r.type) && typeof r.id === 'string' && !!r.id && typeof r.name === 'string'
 export const viewKey = (r) => (r.type === 'company' ? 'c:' : 'p:') + r.id
-export const viewHref = (r) => (r.type === 'company' ? U.company(r.id) : r.id.startsWith('psc:') ? U.psc(r.id.slice(4)) : U.person(r.id.replace(/^id:/, '').split(',')))
-export const savedHref = (x) => { if (x.kind !== 'person') return U.company(x.number); const k = String(x.key || ''); if (k.startsWith('psc:')) return U.psc(k.slice(4)); if (k.startsWith('disq:')) return U.disq(/k=corporate/.test(x.href || '') ? 'corporate' : 'natural', k.slice(5)); return U.person(k.replace(/^id:/, '').split(',')) }
+export const viewHref = (r) => (r.type === 'company' ? U.company(r.id, r.name) : r.id.startsWith('psc:') ? U.psc(r.id.slice(4), r.name) : U.person(r.id.replace(/^id:/, '').split(','), r.name))
+export const savedHref = (x) => { if (x.kind !== 'person') return U.company(x.number, x.name); const k = String(x.key || ''); if (k.startsWith('psc:')) return U.psc(k.slice(4), x.name); if (k.startsWith('disq:')) return U.disq(/k=corporate/.test(x.href || '') ? 'corporate' : 'natural', k.slice(5), x.name); return U.person(k.replace(/^id:/, '').split(','), x.name) }
 export function saveViewed(l) { try { if (!l.length) localStorage.removeItem(SLOT.viewed); else localStorage.setItem(SLOT.viewed, JSON.stringify(l.slice(0, VIEW_MAX))) } catch { try { localStorage.setItem(SLOT.viewed, JSON.stringify(l.slice(0, 50))) } catch { /* full */ } } }
 export function viewedList() { const raw = lsGet(SLOT.viewed); return (Array.isArray(raw) ? raw.filter(viewOk) : []).slice(0, VIEW_MAX) }
 export function addViewed(type, id, name, extra = {}) { if (!id || !name) return; const e = Object.assign({ type, id: String(id), name: String(name), t: new Date().toISOString() }, extra); saveViewed([e].concat(viewedList().filter((r) => viewKey(r) !== viewKey(e)))) }

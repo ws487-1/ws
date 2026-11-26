@@ -11,7 +11,7 @@ import { N } from '@/lib/legacy'
 import { loadCharges, peekCharges, normNumber } from '@/lib/data'
 import { useLoad, setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
-import { withParams, U } from '@/lib/router'
+import { withParams, U, canonical } from '@/lib/router'
 import { CHARGE_ENUMS as E } from '@/lib/chargeEnums'
 import { cn } from '@/lib/utils'
 
@@ -75,10 +75,10 @@ export function ChargesPage({ route, n: raw }) {
   const vm = s.data && s.data.vm, c = s.data && s.data.charges
   const name = vm ? vm.name : n
   useCrumbs([{ label: 'Companies', href: '#/search' }, { label: name, href: U.company(n) }, { label: 'Charges' }], [name])
-  useEffect(() => { setTitle(vm ? 'Charges · ' + name : 'Charges') }, [vm])
+  useEffect(() => { setTitle(vm ? 'Charges · ' + name : 'Charges'); if (vm) canonical(U.charges(n, vm.name)) }, [vm, route.raw])
   const qt = route.q.get('tab'), tab = TABS.some((t) => t[0] === qt) ? qt : 'all'
   const page = Math.max(1, parseInt(route.q.get('page'), 10) || 1)
-  const path = '/company/' + n + '/charges'
+  const path = U.charges(n, vm && vm.name).slice(1)
   if (s.err) return <div className="z-stack"><ErrorCard e={s.err} /></div>
   const items = c ? c.items : []
   const out = items.filter((x) => x.outstanding), sat = items.filter((x) => !x.outstanding)

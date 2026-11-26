@@ -13,10 +13,10 @@ import { N } from '@/lib/legacy'
 import { loadCompany, peekCompany, disqByPn, normNumber } from '@/lib/data'
 import { useLoad, setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
-import { withParams, U } from '@/lib/router'
+import { withParams, U, canonical } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
-export const CompanyLine = ({ p }) => <><a className="font-medium text-foreground underline-offset-4 hover:underline" href={U.company(p.company_number)}>{N.profile(p).name}</a> · No. {p.company_number}</>
+export const CompanyLine = ({ p }) => <><a className="font-medium text-foreground underline-offset-4 hover:underline" href={U.company(p.company_number, N.profile(p).name)}>{N.profile(p).name}</a> · No. {p.company_number}</>
 const VIEWS = [['table', 'Table'], ['changes', 'Changes']]
 
 export function OfficersPage({ route, n: raw }) {
@@ -26,13 +26,13 @@ export function OfficersPage({ route, n: raw }) {
   const word = vm ? vm.officerWord.many : 'Officers'
   const name = vm ? vm.name : n
   useCrumbs([{ label: 'Companies', href: '#/search' }, { label: name, href: U.company(n) }, { label: word }], [name, word])
-  useEffect(() => { setTitle(vm ? word + ' · ' + name : 'Officers') }, [vm])
+  useEffect(() => { setTitle(vm ? word + ' · ' + name : 'Officers'); if (vm) canonical(U.officers(n, '', vm.name)) }, [vm, route.raw])
   const views = VIEWS
   const qv = route.q.get('view'), view = views.some((v) => v[0] === qv) ? qv : 'table'
   const all = vm ? vm.officers.all || [] : []
   const qr = route.q.get('range'), range = RANGES.some((r) => r[0] === qr) ? qr : all.length > 40 ? '10y' : 'all'
   /* Tabs and range replace the history entry: switching views isn't a step Back has to undo. */
-  const set = (o) => location.replace('#' + withParams('/company/' + n + '/officers', { view, range: qr || '', ...o }))
+  const set = (o) => location.replace('#' + withParams(U.officers(n).slice(1), { view, range: qr || '', ...o }))
   if (s.err) return <ErrorCard e={s.err} />
   const from = rangeStart(range)
   const showRange = view === 'changes'
@@ -55,8 +55,8 @@ export function OfficersPage({ route, n: raw }) {
         : view === 'changes' ? <ChangesFeed all={all} from={from} />
         : <Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Role</TableHead><TableHead className="hidden sm:table-cell">Appointed</TableHead><TableHead className="hidden sm:table-cell">Resigned</TableHead><TableHead className="hidden sm:table-cell">Tenure</TableHead><TableHead className="hidden md:table-cell">Nationality / country</TableHead></TableRow></TableHeader>
           <TableBody>{rows.map((p, i) => <TableRow key={i} className={p.resigned ? 'text-muted-foreground' : ''}>
-            <TableCell className="whitespace-normal"><div className="flex items-center gap-3">{p.corporate ? <CoMark /> : <Ini name={p.name} />}<div className="grid gap-0.5"><span className="flex flex-wrap items-center gap-x-2 font-medium text-foreground">{p.officerId ? <a className="hover:underline" href={U.person(p.officerId)}>{p.name}</a> : p.name}{!p.resigned ? <IdLabel x={p.idState} /> : null}</span>
-              <span className="text-xs text-muted-foreground sm:hidden">{p.resigned ? 'Resigned ' + p.resigned : 'Since ' + (p.appointed || N.fmtDate(p.appointedBefore) || 'unknown')}{p.appointedIso ? ' · ' + tenure(p.appointedIso, p.resignedIso) : ''}</span>{p.personNumber && dq[p.personNumber] ? <a className="text-xs font-semibold text-destructive" href={U.person(p.officerId)}>Disqualified director</a> : null}</div></div></TableCell>
+            <TableCell className="whitespace-normal"><div className="flex items-center gap-3">{p.corporate ? <CoMark /> : <Ini name={p.name} />}<div className="grid gap-0.5"><span className="flex flex-wrap items-center gap-x-2 font-medium text-foreground">{p.officerId ? <a className="hover:underline" href={U.person(p.officerId, p.name)}>{p.name}</a> : p.name}{!p.resigned ? <IdLabel x={p.idState} /> : null}</span>
+              <span className="text-xs text-muted-foreground sm:hidden">{p.resigned ? 'Resigned ' + p.resigned : 'Since ' + (p.appointed || N.fmtDate(p.appointedBefore) || 'unknown')}{p.appointedIso ? ' · ' + tenure(p.appointedIso, p.resignedIso) : ''}</span>{p.personNumber && dq[p.personNumber] ? <a className="text-xs font-semibold text-destructive" href={U.person(p.officerId, p.name)}>Disqualified director</a> : null}</div></div></TableCell>
             <TableCell className="whitespace-normal">{p.roleLabel}</TableCell><TableCell className="hidden tabular-nums sm:table-cell">{p.appointed || (p.appointedBefore ? 'before ' + (N.fmtDate(p.appointedBefore) || p.appointedBefore) : '')}</TableCell><TableCell className="hidden tabular-nums sm:table-cell">{p.resigned}</TableCell>
             <TableCell className="hidden tabular-nums sm:table-cell">{p.appointedIso ? tenure(p.appointedIso, p.resignedIso) : ''}</TableCell><TableCell className="hidden whitespace-normal md:table-cell">{[p.nationality, p.residence].filter(Boolean).join(' / ')}</TableCell></TableRow>)}</TableBody></Table>}
     </CardContent></Card>

@@ -179,7 +179,6 @@ html[data-t-frow=zebra] .z-ftable [data-slot=table-body] tr:nth-child(even) { ba
 html[data-t-frow=zebra] .z-ftable [data-slot=table-row] { border-bottom: 0; }
 
 /* Officers timeline: hatched start for "appointed before" dates. */
-.z-tl text { font-family: var(--z-font), system-ui, sans-serif; }
 
 /* Ownership PSC columns in full-width layouts. */
 .z-psc-grid { display: grid; gap: 1rem 1.5rem; }
