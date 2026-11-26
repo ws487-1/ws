@@ -82,7 +82,7 @@ export function CompanyHeader({ vm, nat, report }: any) {
       </div>
       <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} extra={report} />
     </div>
-    {map ? <div className="z-in"><MapView postcode={vm.address.postcode} address={vm.address.oneLine} /></div> : null}
+    {map ? <div className="z-in"><MapView address={vm.address.oneLine} /></div> : null}
     {vm.sic.length ? <div className="flex flex-wrap gap-2">{vm.sic.map((s) => <Tooltip key={s.code}><TooltipTrigger asChild><Button variant="outline" size="sm" className="h-auto min-h-8 max-w-full justify-start py-1 text-left whitespace-normal" asChild><a href={sicHref(s.code, vm)}><span className="font-mono text-xs text-muted-foreground">{s.code}</span><span>{s.desc}</span></a></Button></TooltipTrigger><TooltipContent>Find active companies with SIC {s.code}</TooltipContent></Tooltip>)}</div> : null}
     {vm.verdict.length ? <div className={cn('rounded-lg border px-3 py-2 text-sm', tone === 'bad' ? 'border-destructive/30 text-destructive' : tone === 'warn' ? 'border-amber-500/40 text-amber-800 dark:text-amber-300' : 'text-muted-foreground')}><span className="font-semibold">Heads up: </span>{vm.verdict.map((v) => v.text).join(' · ')}</div> : null}
     {vm.flags.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">{vm.flags.map((f) => <span key={f.label} className={cn('font-semibold', f.tone === 'bad' ? 'text-destructive' : f.tone === 'warn' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>{f.label}</span>)}</div> : null}
