@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zuli – Look up a UK company or director</title>
+<meta name="description" content="Look up a UK company or director.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<link rel="preload" href="assets/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Inter Variable, the same files the Zuli app bundles (@fontsource-variable/inter, OFL). */
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(assets/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(assets/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root { --blue: #245091; --line: #d4d8de; --radius: 4px; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: #000; font: 16px/1.5 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+
+.wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+header .wrap { display: flex; align-items: center; justify-content: flex-end; height: 64px; }
+header nav a { font-size: 15px; font-weight: 500; text-decoration: none; color: var(--blue); }
+header nav a:hover { text-decoration: underline; }
+
+.hero { padding: 56px 0 56px; text-align: center; }
+.hero .logo { width: 260px; margin: 0 auto; }
+.hero h1 { margin: 28px 0 0; font-size: 22px; line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; }
+
+form { max-width: 640px; margin: 32px auto 0; text-align: left; }
+.kind { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+.kind input { position: absolute; opacity: 0; pointer-events: none; }
+.kind label { padding: 6px 14px; font-size: 14px; font-weight: 500; cursor: pointer; user-select: none; }
+.kind label + input + label { border-left: 1px solid var(--line); }
+.kind input:checked + label { background: var(--blue); color: #fff; }
+.kind input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: -4px; }
+.row { display: flex; gap: 8px; }
+.field { position: relative; flex: 1; min-width: 0; }
+.field svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #000; pointer-events: none; }
+.field input { width: 100%; height: 48px; padding: 0 14px 0 42px; font: inherit; font-size: 16px; color: #000; background: #fff;
+  border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
+.field input::placeholder { color: #6b7280; }
+.field input:focus { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+button { height: 48px; padding: 0 22px; font: inherit; font-size: 16px; font-weight: 500; color: #fff; background: var(--blue);
+  border: 1px solid var(--blue); border-radius: var(--radius); cursor: pointer; }
+button:hover { background: #1d4277; }
+button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.shot { padding: 8px 0 72px; }
+.shot figure { margin: 0; }
+.shot picture img { width: 100%; border: 1px solid var(--line); border-radius: var(--radius); }
+.shot figcaption { margin-top: 12px; font-size: 14px; }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; font-size: 14px; }
+footer a { text-decoration: none; color: var(--blue); font-weight: 500; }
+footer a:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .hero { padding: 40px 0 36px; }
+  .hero .logo { width: 180px; }
+  .hero h1 { margin-top: 20px; font-size: 19px; }
+  form { margin-top: 24px; }
+  .row { flex-direction: column; }
+  button { width: 100%; }
+  .shot { padding-bottom: 48px; }
+  .shot picture img { max-width: 390px; margin: 0 auto; }
+  .shot figcaption { text-align: center; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav><a href="../">Open Zuli</a></nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <img class="logo" src="assets/zuli-logo-03.svg" alt="Zuli" width="260" height="82">
+      <h1>Look up a UK company or director.</h1>
+
+      <form id="search" action="../" role="search">
+        <div class="kind" role="radiogroup" aria-label="Search for">
+          <input type="radio" name="type" id="t-companies" value="companies" checked><label for="t-companies">Companies</label>
+          <input type="radio" name="type" id="t-people" value="people"><label for="t-people">People</label>
+        </div>
+        <div class="row">
+          <div class="field">
+            <!-- Lucide "search" icon (ISC licence) -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+            <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
+              placeholder="Company or director name, or company number" aria-label="Company or director name, or company number" required>
+          </div>
+          <button type="submit">Search</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="shot">
+    <div class="wrap">
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="assets/app-company-mobile.webp" width="780" height="1520">
+          <img src="assets/app-company-desktop.webp" width="2370" height="1322" alt="The Zuli app showing the company page for Revolut Ltd, company number 08804411: status, address, age, officers, owners, charges, filing deadlines and the list of officers." loading="lazy">
+        </picture>
+        <figcaption>Revolut Ltd (08804411) in Zuli.</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Zuli</span>
+    <a href="../">Open Zuli</a>
+  </div>
+</footer>
+
+<script>
+/* Sends the search into the app at /zuli/. Company numbers (8 characters, e.g. 08804411 or SC123456) always search companies. */
+(function () {
+  var form = document.getElementById('search'), q = document.getElementById('q')
+  /* The full placeholder doesn't fit a phone-width box, so narrow screens get a shorter one. */
+  var mq = window.matchMedia('(max-width: 480px)'), setPh = function () { q.placeholder = mq.matches ? 'Company, director or number' : 'Company or director name, or company number' }
+  setPh(); mq.addEventListener ? mq.addEventListener('change', setPh) : mq.addListener(setPh)
+  var looksLikeNumber = function (s) { return /^([A-Z]{2}\d{6}|\d{5,8})$/i.test(s.replace(/\s+/g, '')) }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault()
+    var text = q.value.trim()
+    if (!text) { q.focus(); return }
+    var people = form.elements.type.value === 'people' && !looksLikeNumber(text)
+    var query = looksLikeNumber(text) ? text.replace(/\s+/g, '').toUpperCase() : text
+    location.href = '../#/search?q=' + encodeURIComponent(query) + (people ? '&type=people' : '')
+  })
+})()
+</script>
+</body>
+</html>
