@@ -31,6 +31,10 @@ import { ChargesPage } from '@/pages/Charges'
 import { PersonPage } from '@/pages/Person'
 import { SavedPage, AlertsPage, SettingsPage } from '@/pages/Misc'
 const PdfPage = lazy(() => import('@/pages/Pdf')) // react-pdf stays in its own chunk
+/* AI assistant test: only in the `aitest` build (/zuli/test/). The constant check lets Vite drop it from the main /zuli/ build. */
+const AI_TEST = import.meta.env.MODE === 'aitest'
+const AiTest = AI_TEST ? lazy(() => import('@/ai/chat').then((m) => ({ default: m.AiTest }))) : null
+if (AI_TEST && (!location.hash || location.hash === '#' || location.hash === '#/')) history.replaceState(null, '', location.pathname + location.search + '#/company/08804411/revolut-ltd')
 
 const BASE = import.meta.env.BASE_URL
 const samePath = (a, b) => String(a).split('?')[0] === String(b).split('?')[0]
@@ -144,7 +148,7 @@ export default function App() {
   else if (p[0] === 'pdf') page = <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}><PdfPage route={route} /></Suspense>
   else page = <p className="text-muted-foreground">Page not found. <a className="underline" href="#/">Home</a></p>
   const tools = <HeaderTools openCmd={() => setCmd(true)} openFilters={openFilters} tw={tw} />
-  const overlays = <><FiltersSheet key={fKey} open={fOpen} onOpenChange={setFOpen} route={route} /><CommandPalette open={cmd} onOpenChange={setCmd} openFilters={openFilters} /><Toaster /></>
+  const overlays = <><FiltersSheet key={fKey} open={fOpen} onOpenChange={setFOpen} route={route} /><CommandPalette open={cmd} onOpenChange={setCmd} openFilters={openFilters} /><Toaster />{AiTest && p[0] === 'company' && p[1] ? <Suspense fallback={null}><AiTest n={p[1]} /></Suspense> : null}</>
   /* Same-page changes (tabs, range, filters, pagers that live in the URL) hold the old height until it's safe to drop. */
   const main = <Hold k={route.key} same={samePath} className="flex flex-1 flex-col"><div className="z-content flex flex-1 flex-col gap-[var(--gap)] p-4 md:p-6" key={route.key}><BackBar routeKey={route.key} />{page}</div></Hold>
   return <FiltersCtx.Provider value={{ open: openFilters }}>
