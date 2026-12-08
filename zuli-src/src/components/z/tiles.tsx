@@ -106,7 +106,7 @@ export function Deadlines({ vm }) {
   return <Section icon={CalendarClock} title="Deadlines" desc="Accounts and confirmation statement">
     {vm.deadlines.length ? <div className="grid gap-4">{vm.deadlines.map((d) => { const pct = d.days < 0 ? 100 : Math.max(4, Math.min(100, 100 - (d.days / 365) * 100)); return <div key={d.label} className="grid gap-1.5">
       <div className="flex items-baseline justify-between gap-2 text-sm"><span className="font-medium">{d.label}</span><span className="tabular-nums"><Cp v={d.dueText} /></span></div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', d.tone === 'bad' ? 'bg-destructive' : d.tone === 'warn' ? 'bg-amber-500' : 'bg-primary')} style={{ width: pct + '%' }} /></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', d.tone === 'bad' ? 'bg-destructive' : d.tone === 'warn' ? 'bg-amber-500' : 'bg-[var(--z-accent)]')} style={{ width: pct + '%' }} /></div>
       <div className="flex justify-between gap-2 text-xs text-muted-foreground"><span>{d.note}</span><span className={cn('font-medium', d.tone === 'bad' ? 'text-destructive' : d.tone === 'warn' ? 'text-amber-700 dark:text-amber-400' : '')}>{d.relText}</span></div></div> })}</div>
       : <Muted>{vm.status.active ? 'No filing deadlines on record.' : 'No deadlines: the company is ' + vm.status.label.toLowerCase() + '.'}</Muted>}
     <Separator className="my-1" /><Dl rows={dl} />
@@ -118,7 +118,7 @@ function PersonRow({ p, vm }) {
   const other = ap ? ap.items.filter((x) => x.number !== vm.number) : []
   const total = ap && ap.total > ap.items.length ? ap.total - 1 : other.length
   const dq = vm.disq && p.personNumber && vm.disq[p.personNumber]
-  return <div className="flex items-center gap-3 py-2.5">{p.corporate ? <CoMark /> : <Ini name={p.name} />}
+  return <div className="flex items-center gap-3 py-2.5">{p.corporate ? <CoMark name={p.name} /> : <Ini name={p.name} />}
     <div className="grid min-w-0 flex-1 gap-0.5"><div className="flex flex-wrap items-center gap-x-2 text-sm font-medium">{p.officerId ? <a className="truncate hover:underline" href={U.person(p.officerId, p.name)}>{p.name}</a> : <span className="truncate">{p.name}</span>}<IdLabel x={p.idState} />{dq ? <a className="text-xs font-semibold text-destructive" href={U.person(p.officerId, p.name)}>Disqualified director</a> : null}</div>
       <div className="text-xs text-muted-foreground">{p.roleLabel}{p.resigned ? <> · resigned {cpd(p.resigned)}</> : p.appointed ? <> · since {cpd(p.appointed)}</> : null}{p.tenureYears != null && !p.resigned ? ` (${p.tenureYears}y)` : ''}</div></div>
     {other.length && p.officerId ? <Button variant="ghost" size="sm" className="hidden text-muted-foreground sm:inline-flex" asChild><a href={U.person(p.officerId, p.name)}>{total} other</a></Button> : null}
@@ -254,7 +254,7 @@ export function History({ items, o }) {
   </Section>
 }
 
-const SimRows = ({ items }) => <div className="divide-y">{items.map((x) => <div key={x.number} className="flex items-center gap-3 py-2"><CoMark className="size-7" /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={U.company(x.number, x.name)}>{x.name}</a><span className="truncate text-xs text-muted-foreground">{[x.town, x.postcode, x.generic ? 'general activity code' : ''].filter(Boolean).join(' · ')}</span></div><span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{x.ageYears != null ? x.ageYears + 'y' : ''}</span><span className="font-mono text-xs text-muted-foreground">{x.number}</span></div>)}</div>
+const SimRows = ({ items }) => <div className="divide-y">{items.map((x) => <div key={x.number} className="flex items-center gap-3 py-2"><CoMark className="size-7" name={x.name} /><div className="grid min-w-0 flex-1"><a className="truncate text-sm font-medium hover:underline" href={U.company(x.number, x.name)}>{x.name}</a><span className="truncate text-xs text-muted-foreground">{[x.town, x.postcode, x.generic ? 'general activity code' : ''].filter(Boolean).join(' · ')}</span></div><span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{x.ageYears != null ? x.ageYears + 'y' : ''}</span><span className="font-mono text-xs text-muted-foreground">{x.number}</span></div>)}</div>
 function SimBody({ k, vm }) {
   const [prog, setProg] = useState('')
   const s = useLoad(() => (k === 'connected' ? connected(vm, setProg) : SIM[k](vm)), [k, vm.number])

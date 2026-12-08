@@ -58,10 +58,21 @@ html[data-initials=primary] .ini.b5 { background: var(--primary); color: var(--p
 html[data-initials=primary] .ini.b6 { background: color-mix(in oklab, var(--primary) 70%, var(--foreground)); color: var(--primary-foreground); }
 html[data-initials=solid] .ini { background: var(--primary); color: var(--primary-foreground); }
 
+/* Zuli accent (t431u, 8 Dec 2026): the logo's i-dot blue, defined once here. #3a7ff0 matches zuli-logo-03.svg,
+   #7fa9f0 matches zuli-logo-03-dark.svg. Used only where Will asked: deadline bars, the copy flash and (opt-in)
+   the Experimental avatar styles. --z-accent-ink is a readable text shade of it; --z-accent-on is text on solid accent. */
+:root { --z-accent: #3a7ff0; --z-accent-ink: color-mix(in oklab, #3a7ff0 82%, #000); --z-accent-on: #fff;
+  --av-bg-l: .93; --av-bg-c: .05; --av-fg-l: .42; --av-fg-c: .12; }
+.dark { --z-accent: #7fa9f0; --z-accent-ink: #7fa9f0; --z-accent-on: #0a0a0a;
+  --av-bg-l: .36; --av-bg-c: .07; --av-fg-l: .9; --av-fg-c: .07; }
+/* Experimental avatar size/shape (lib/avatars.ts): scale the icon and match the ring to the shape. */
+[style*='--av-ic'] .z-av-ic, .z-mark[style*='--av-ic'] > .z-av-ic { width: var(--av-ic); height: var(--av-ic); }
+[data-slot=avatar][data-av-shape]::after { border-radius: var(--av-r); }
+
 /* Copy-on-click values. */
 .cp { cursor: copy; border-radius: calc(var(--radius) * .4); transition: background .15s; }
 .cp:hover { background: var(--accent); }
-.cp.copied { background: color-mix(in oklab, var(--ok) 18%, transparent); }
+.cp.copied { background: color-mix(in oklab, var(--z-accent) 18%, transparent); }
 
 /* Bento grid: 12 columns, collapses to one on phones. */
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }

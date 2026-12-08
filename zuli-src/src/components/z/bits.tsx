@@ -2,7 +2,7 @@
 import { Fragment, createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { backItems, goBackTo, scrollNext } from '@/lib/nav'
-import { ArrowUpRight, ArrowLeft, ChevronRight, Building2, Download, BadgeCheck, CircleAlert } from 'lucide-react'
+import { ArrowUpRight, ArrowLeft, ChevronRight, Building2, UserRound, Download, BadgeCheck, CircleAlert } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
@@ -11,18 +11,34 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { note } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useAvatars, personColours, companyColours, companyUsesInitials, radiusOf, hashOf } from '@/lib/avatars'
 
 /* Profile context: open buttons on a profile remember it so the expanded view shows "Back to …". */
 export const ProfileCtx = createContext<{ here: string; name: string } | null>(null)
 export const useProfile = () => useContext(ProfileCtx)
 
-export const initials = (n) => String(n || '?').replace(/^(Mr|Mrs|Ms|Miss|Dr|Sir|Dame|Lord|Lady)\.?\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /[A-Za-z0-9]/.test(c)).slice(0, 2).join('').toUpperCase() || '?'
-const tint = (n) => { let h = 0; for (const c of String(n || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'b' + (h % 6 + 1) }
-/* Initials in a shadcn Avatar; colours come from the 'Initials' setting (CSS). */
-export const Ini = ({ name, className = '' }) => <Avatar className={cn('size-8', className)} aria-hidden="true"><AvatarFallback className={'ini ' + tint(name)}>{initials(name)}</AvatarFallback></Avatar>
-/* Company marker: the building icon in a muted rounded square, same footprint as an Avatar. */
-export const CoMark = ({ className = '' }) => <span className={cn('z-mark grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground', className)} aria-hidden="true"><Building2 className="size-4" /></span>
-export const Mark = ({ kind, name, className = '' }) => (kind === 'company' ? <CoMark className={className} /> : <Ini name={name} className={className} />)
+export const initials = (n, max = 2) => String(n || '?').replace(/^(Mr|Mrs|Ms|Miss|Dr|Sir|Dame|Lord|Lady)\.?\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /[A-Za-z0-9]/.test(c)).slice(0, max).join('').toUpperCase() || '?'
+/* Company initials: legal suffixes and filler words dropped first, so "Revolut Ltd" is "R", not "RL". */
+const coInitials = (n, max) => initials(String(n || '').replace(/\b(limited|ltd|plc|llp|lp|cic|inc|holdings|group|uk|the)\b\.?/gi, ' ').trim() || n, max)
+const tint = (n) => 'b' + (hashOf(n) % 6 + 1)
+/* Size: the Tailwind size-N in className is the base; the Experimental size slider scales it. */
+const baseN = (cls) => { const m = String(cls).match(/(?:^|\s)size-(\d+(?:\.\d+)?)(?!\S)/g); return m ? +m[m.length - 1].trim().slice(5) : 8 }
+const sizeStyle = (v, cls) => { if (v.size === 100) return {}; const n = baseN(cls) * v.size / 100; return { width: `calc(var(--spacing) * ${n})`, height: `calc(var(--spacing) * ${n})`, fontSize: `calc(var(--spacing) * ${n * 0.35})`, '--av-ic': `calc(var(--spacing) * ${n / 2})` } }
+/* Initials in a shadcn Avatar. Default colours come from the CSS (.ini.b1–b6); Settings → Experimental can override them. */
+export const Ini = ({ name, className = '' }) => {
+  const v = useAvatars(), c = personColours(v, name), r = radiusOf(v)
+  return <Avatar className={cn('size-8', className)} style={{ ...sizeStyle(v, 'size-8 ' + className), ...(r ? { borderRadius: r, '--av-r': r } : null) }} data-av-shape={r ? v.shape : undefined} aria-hidden="true">
+    <AvatarFallback className={'ini ' + tint(name)} style={{ ...(c || {}), ...(r ? { borderRadius: r } : null) }}>{v.initials === 'on' ? initials(name, v.letters) : <UserRound className="z-av-ic size-4" />}</AvatarFallback></Avatar>
+}
+/* Company marker: by default the building icon in a muted circle, same footprint as an Avatar. Settings → Experimental
+   can switch it to accent / outline / mono initials, an accent icon, or nothing. */
+export const CoMark = ({ className = '', name = '' }) => {
+  const v = useAvatars()
+  if (v.company === 'none') return null
+  const c = companyColours(v), r = radiusOf(v), ini = companyUsesInitials(v) && name
+  return <span className={cn('z-mark grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground', ini && 'ini', className)} style={{ ...sizeStyle(v, 'size-8 ' + className), ...(c || {}), ...(r ? { borderRadius: r } : null) }} aria-hidden="true">{ini ? coInitials(name, v.letters) : <Building2 className="z-av-ic size-4" />}</span>
+}
+export const Mark = ({ kind, name, className = '' }) => (kind === 'company' ? <CoMark className={className} name={name} /> : <Ini name={name} className={className} />)
 
 export function Cp({ v, children }: { v: string; children?: ReactNode }) {
   const [c, setC] = useState(false)
