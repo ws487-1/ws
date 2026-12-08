@@ -77,8 +77,8 @@ function AppearanceCard() {
    setting is moved. */
 const PREV_PEOPLE = ['Nikolay Storonskiy', 'Vladyslav Yatsenko', 'Martin Gilbert', 'Caroline Britton', 'Michael Sherwood']
 const PREV_COS = ['Revolut Ltd', 'Tesco PLC', 'Monzo Bank Limited']
-const COLOURS = [['default', 'Zuli blue shades (current)'], ['accent', 'Accent shades'], ['mono', 'Greyscale'], ['multi', 'Multi-colour'], ['custom', 'Custom hue range']]
-const COMPANY = [['icon', 'Grey circle with building icon (current)'], ['accent-icon', 'Accent tint with building icon'], ['accent-initials', 'Accent with initials'], ['outline', 'Accent outline with initials'], ['mono-initials', 'Grey with initials'], ['none', 'No marker']]
+const COLOURS = [['default', 'Zuli blue shades (original)'], ['accent', 'Accent shades'], ['mono', 'Greyscale'], ['multi', 'Multi-colour'], ['custom', 'Custom hue range']]
+const COMPANY = [['icon', 'Grey circle with building icon (original)'], ['accent-icon', 'Accent tint with building icon'], ['accent-initials', 'Accent with initials'], ['outline', 'Accent outline with initials'], ['mono-initials', 'Grey with initials'], ['none', 'No marker']]
 function XRow({ label, hint = null, children }) {
   return <div className="grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-center sm:gap-4"><div className="grid gap-0.5"><Label className="text-sm">{label}</Label>{hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}</div><div className="min-w-0">{children}</div></div>
 }

@@ -37,7 +37,8 @@ export function SaveBtns({ entry, extra }: any) {
   }
   return <div className="flex shrink-0 flex-wrap gap-2">
     {extra}
-    <Button variant={on ? 'secondary' : 'outline'} aria-pressed={on} onClick={click}><Bookmark className={on ? 'fill-current' : ''} />{on ? 'Saved' : 'Save'}</Button>
+    {/* Option 1 (t432u, 8 Dec 2026): always the plain outline (white) button, like Download report; saved = filled bookmark. */}
+    <Button variant="outline" aria-pressed={on} onClick={click}><Bookmark className={on ? 'fill-current' : ''} />{on ? 'Saved' : 'Save'}</Button>
     <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-disabled="true" aria-label="Alerts (coming soon)" className="text-muted-foreground"><Bell /></Button></TooltipTrigger><TooltipContent>Alerts coming soon</TooltipContent></Tooltip>
   </div>
 }

@@ -1,19 +1,20 @@
 // @ts-nocheck
 /* Experimental avatar settings (Will, t431u, 8 Dec 2026). Stored in this browser only ('zuli.avatars').
-   DEFAULTS reproduce the look before this round exactly: person initials in six shades of the primary colour, two
-   letters, full strength, normal size, circles; companies as the grey circle with the building icon.
+   DEFAULTS are Will's choice (t432u, 8 Dec 2026): people in accent shades, initials shown, two letters; companies as
+   the accent tint with the building icon; full strength, normal size, circles. Users who picked their own settings in
+   the Experimental section keep them (their choices are stored under 'zuli.avatars').
    Ini/CoMark (components/z/bits) read these via useAvatars() and re-render live when Settings changes them. */
 import { useEffect, useState } from 'react'
 const KEY = 'zuli.avatars'
 export const AV_DEFAULTS = Object.freeze({
-  colour: 'default', // default | accent | mono | multi | custom
+  colour: 'accent', // default | accent | mono | multi | custom
   hueFrom: 200, hueTo: 260, // custom range, degrees (oklch hue)
   initials: 'on', // on | off (icon instead)
   letters: 2, // 1 | 2
   opacity: 100, // background strength, 0–100 %
   size: 100, // 70–150 %
   shape: 'circle', // circle | rounded | square
-  company: 'icon', // icon | accent-icon | accent-initials | outline | mono-initials | none
+  company: 'accent-icon', // icon | accent-icon | accent-initials | outline | mono-initials | none
 })
 export type AvSettings = typeof AV_DEFAULTS
 const read = (): AvSettings => { try { return Object.assign({}, AV_DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch { return { ...AV_DEFAULTS } } }
