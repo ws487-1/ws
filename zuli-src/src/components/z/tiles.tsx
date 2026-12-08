@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { Fragment, useState } from 'react'
-import { ChevronLeft, ChevronRight, Bookmark, Bell, MapPin, CalendarClock, UsersRound, ChartPie, Landmark, ArrowLeftRight, ChartColumn, FileText, Building2, ShieldAlert, Network } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Check, Ellipsis, FileDown, Bookmark, Bell, MapPin, CalendarClock, UsersRound, ChartPie, Landmark, ArrowLeftRight, ChartColumn, FileText, Building2, ShieldAlert, Network } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,6 +19,9 @@ import { SIM, connected } from '@/lib/data'
 import { Hold, Cp, FilingTable, IdLabel, Mark, Ini, CoMark, MoreLink, Muted, Note, OpenBtn, Rows, Section, St } from './bits'
 import { cn } from '@/lib/utils'
 import { MapButton, MapView } from './map'
+import { ReportButton, useReport } from './report'
+import { useExp } from '@/lib/exp'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ChangeRow, events, kpis } from './board'
 
 const cpd = (v) => (/^\d/.test(v || '') ? <Cp v={v} /> : v)
@@ -26,8 +29,10 @@ const BASE = import.meta.env.BASE_URL
 const Dot = () => <span className="text-muted-foreground/60" aria-hidden="true">·</span>
 const metaLine = (xs) => xs.filter(Boolean).flatMap((m, i) => (i ? [<Dot key={'d' + i} />, <span key={i}>{m}</span>] : [<span key={i}>{m}</span>]))
 
-/* Save (bookmark, filled when saved) + Alerts placeholder. Same storage as /pson/zuli. */
-export function SaveBtns({ entry, extra }: any) {
+/* Save (bookmark, filled when saved) + Alerts placeholder + Download report (company pages). Same storage as /pson/zuli.
+   The experiments panel (lib/exp.ts `actions`) can swap the row for a dropdown, split button, icon row or "…" menu;
+   'separate' is the live look. `map` (company pages) lets the menu variants carry the Map toggle when `mapInMenu` is on. */
+function useSave(entry) {
   const [on, setOn] = useState(isSaved(savedKey(entry)))
   const click = () => {
     const k = savedKey(entry), before = saved().find((x) => savedKey(x) === k)
@@ -35,11 +40,42 @@ export function SaveBtns({ entry, extra }: any) {
     if (now) note('Saved ' + entry.name, { kind: 'success', action: { label: 'View saved', onClick: () => go('#/saved') } })
     else note('Removed from saved', { description: entry.name, action: { label: 'Undo', onClick: () => { restoreSaved(before); setOn(true) } } })
   }
+  return { on, click }
+}
+const MENU = 'w-56 duration-150'
+export function SaveBtns({ entry, report = '', map = null }: any) {
+  const x = useExp(), { on, click } = useSave(entry), rep = useReport(report || '')
+  const menuish = ['menu', 'split', 'more'].includes(x.actions), mapItem = map && menuish && x.mapInMenu === 'on'
+  const saveIcon = <Bookmark className={on ? 'fill-current' : ''} />
+  const alerts = <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-disabled="true" aria-label="Alerts (coming soon)" className="text-muted-foreground"><Bell /></Button></TooltipTrigger><TooltipContent>Alerts coming soon</TooltipContent></Tooltip>
+  /* Menu items shared by the dropdown variants. */
+  const items = (withSave) => <>
+    {withSave ? <DropdownMenuItem onSelect={click}>{saveIcon}{on ? 'Saved' : 'Save'}{on ? <Check className="ml-auto" /> : null}</DropdownMenuItem> : null}
+    {report ? <DropdownMenuItem disabled={rep.busy} onSelect={rep.go}><FileDown />{rep.busy ? 'Building report…' : 'Download report'}</DropdownMenuItem> : null}
+    {mapItem ? <DropdownMenuItem onSelect={() => map.onToggle(!map.open)}><MapPin />{map.open ? 'Hide map' : 'Show map'}</DropdownMenuItem> : null}
+    {withSave || report || mapItem ? <DropdownMenuSeparator /> : null}
+    <DropdownMenuItem disabled><Bell />Alerts<span className="ml-auto text-xs text-muted-foreground">Coming soon</span></DropdownMenuItem>
+  </>
+  if (x.actions === 'menu') return <div className="flex shrink-0 gap-2"><DropdownMenu modal={false}><DropdownMenuTrigger asChild><Button variant="outline" className="data-[state=open]:bg-muted">Actions<ChevronDown className="transition-transform duration-150 [[data-state=open]>&]:rotate-180" /></Button></DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className={MENU}>{items(true)}</DropdownMenuContent></DropdownMenu></div>
+  if (x.actions === 'split') return <div className="flex shrink-0"><Button variant="outline" aria-pressed={on} onClick={click} className="rounded-r-none">{saveIcon}{on ? 'Saved' : 'Save'}</Button>
+    <DropdownMenu modal={false}><DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions" className="-ml-px rounded-l-none data-[state=open]:bg-muted"><ChevronDown className="transition-transform duration-150 [[data-state=open]>&]:rotate-180" /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className={MENU}>{items(false)}</DropdownMenuContent></DropdownMenu></div>
+  if (x.actions === 'more') return <div className="flex shrink-0 gap-2"><Button variant="outline" aria-pressed={on} onClick={click}>{saveIcon}{on ? 'Saved' : 'Save'}</Button>
+    <DropdownMenu modal={false}><DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions" className="data-[state=open]:bg-muted"><Ellipsis /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className={MENU}>{items(false)}</DropdownMenuContent></DropdownMenu></div>
+  if (x.actions === 'icons') {
+    const tip = (label, el) => <Tooltip><TooltipTrigger asChild>{el}</TooltipTrigger><TooltipContent>{label}</TooltipContent></Tooltip>
+    return <div className="flex shrink-0 gap-2">
+      {report ? tip(rep.busy ? 'Building report…' : 'Download report (PDF)', <Button variant="outline" size="icon" aria-label="Download report" disabled={rep.busy} onClick={rep.go}><FileDown /></Button>) : null}
+      {tip(on ? 'Saved' : 'Save', <Button variant="outline" size="icon" aria-pressed={on} aria-label={on ? 'Saved' : 'Save'} onClick={click}>{saveIcon}</Button>)}
+      {alerts}</div>
+  }
   return <div className="flex shrink-0 flex-wrap gap-2">
-    {extra}
+    {report ? <ReportButton number={report} /> : null}
     {/* Option 1 (t432u, 8 Dec 2026): always the plain outline (white) button, like Download report; saved = filled bookmark. */}
-    <Button variant="outline" aria-pressed={on} onClick={click}><Bookmark className={on ? 'fill-current' : ''} />{on ? 'Saved' : 'Save'}</Button>
-    <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-disabled="true" aria-label="Alerts (coming soon)" className="text-muted-foreground"><Bell /></Button></TooltipTrigger><TooltipContent>Alerts coming soon</TooltipContent></Tooltip>
+    <Button variant="outline" aria-pressed={on} onClick={click}>{saveIcon}{on ? 'Saved' : 'Save'}</Button>
+    {alerts}
   </div>
 }
 
@@ -62,26 +98,31 @@ const sicHref = (code, vm) => {
 
 /* Overview header card: status as bold coloured text, name, meta, then the address line "(MapPin) Map, address, flag",
    SIC buttons, Save and the report button. The map opens inline under the overview. */
-export function CompanyHeader({ vm, nat, report }: any) {
+export function CompanyHeader({ vm, nat }: any) {
   const [map, setMap] = useState(false)
+  const x = useExp()
+  /* Map in the actions menu (experiment): only with the dropdown variants; otherwise it stays on the address line. */
+  const mapInMenu = x.mapInMenu === 'on' && ['menu', 'split', 'more'].includes(x.actions) && !!vm.address.postcode
+  const status = <><St head label={vm.status.label} colour={vm.status.colour} />{vm.status.detail ? <St head label={vm.status.detail} colour={vm.status.detailColour} /> : null}</>
   const tone = vm.verdict.some((v) => v.tone === 'bad') ? 'bad' : vm.verdict.some((v) => v.tone === 'warn') ? 'warn' : ''
   /* Reserve the flag's width while the nation lookup runs so nothing shifts when it arrives. */
   const natEl = nat ? <Nation n={nat} /> : vm.address.postcode ? <span className="inline-block h-4 w-6" aria-hidden="true" /> : null
   return <Card><CardContent className="grid gap-4">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="grid min-w-0 gap-2">
-        <div className="flex flex-wrap items-center gap-3 text-sm"><St label={vm.status.label} colour={vm.status.colour} />{vm.status.detail ? <St label={vm.status.detail} colour={vm.status.detailColour} /> : null}</div>
-        <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine([<Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>, vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>, vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>])}</div>
+        {x.stPos === 'above' ? <div className="flex flex-wrap items-center gap-3 text-sm">{status}</div> : null}
+        {x.stPos === 'after' ? <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1><span className="flex items-baseline gap-3 text-sm">{status}</span></div>
+          : <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine([x.stPos === 'meta' ? <span key="s" className="inline-flex gap-2">{status}</span> : null, <Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>, vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>, vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>])}</div>
         {/* Address line: the 24px Map button and a 24px line-height, so the button sits dead centre on the first line;
             the flag rides inline at the end of the text in its own 24px box. */}
         {vm.address.oneLine ? <div className="flex items-start gap-2 text-sm leading-6">
-          {vm.address.postcode ? <MapButton open={map} onToggle={setMap} className="shrink-0" /> : <span className="inline-flex h-6 shrink-0 items-center"><MapPin className="size-4 text-muted-foreground" /></span>}
+          {vm.address.postcode && !mapInMenu ? <MapButton open={map} onToggle={setMap} className="shrink-0" /> : <span className="inline-flex h-6 shrink-0 items-center"><MapPin className="size-4 text-muted-foreground" /></span>}
           <span className="min-w-0"><Cp v={vm.address.oneLine} />
             {natEl ? <span className="ml-2 inline-flex h-6 items-center gap-1.5 whitespace-nowrap align-top">{natEl}</span> : null}</span></div> : null}
         {vm.otherRegister ? <Muted>Also registered with the <a className="underline underline-offset-4" href={vm.otherRegister.url} target="_blank" rel="noopener">{vm.otherRegister.body}</a>.</Muted> : null}
       </div>
-      <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} extra={report} />
+      <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} report={vm.number} map={vm.address.postcode ? { open: map, onToggle: setMap } : null} />
     </div>
     {map ? <div className="z-in"><MapView address={vm.address.oneLine} /></div> : null}
     {vm.sic.length ? <div className="flex flex-wrap gap-2">{vm.sic.map((s) => <Tooltip key={s.code}><TooltipTrigger asChild><Button variant="outline" size="sm" className="h-auto min-h-8 max-w-full justify-start py-1 text-left whitespace-normal" asChild><a href={sicHref(s.code, vm)}><span className="font-mono text-xs text-muted-foreground">{s.code}</span><span>{s.desc}</span></a></Button></TooltipTrigger><TooltipContent>Find active companies with SIC {s.code}</TooltipContent></Tooltip>)}</div> : null}
@@ -128,11 +169,17 @@ function PersonRow({ p, vm }) {
 export function People({ vm, limit = 6 }) {
   const of = vm.officers, w = vm.officerWord || { many: 'Officers' }, act = of.active
   const more = [act.length > limit && `${act.length - limit} more current`, of.counts.resigned && `${of.counts.resigned} former`].filter(Boolean).join(' and ')
-  return <Section icon={UsersRound} title={w.many} desc={of.counts.active + ' active' + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '')} action={<OpenBtn href={U.officers(vm.number, 'table')} label="Open the full officers list" />}>
+  /* Footer style is an experiment (lib/exp.ts offFoot); 'accent' is the default (was the old --primary blue). */
+  const ft = useExp().offFoot, total = of.counts.active + (of.counts.resigned || 0), href = U.officers(vm.number, 'table')
+  const desc = ft === 'header' && act.length > limit ? `Showing ${limit} of ${of.counts.active} active` + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '') : of.counts.active + ' active' + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '')
+  const footer = !more || ft === 'hidden' || ft === 'header' ? null
+    : ft === 'button' ? <Button variant="outline" size="sm" className="w-fit" asChild><a href={href}>View all {total} {(total === 1 ? w.one || 'officer' : w.many).toLowerCase()}<ChevronRight /></a></Button>
+    : <MoreLink href={href} tone={ft}>{more} on the full list</MoreLink>
+  return <Section icon={UsersRound} title={w.many} desc={desc} action={<OpenBtn href={U.officers(vm.number, 'table')} label="Open the full officers list" />}>
     {act.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{Object.entries(of.roleCounts).map(([k, v]: any) => <span key={k}><b className="font-semibold text-foreground">{v}</b> {k.toLowerCase()}{v > 1 ? 's' : ''}</span>)}
       {of.medianAge ? <span>Median age <b className="font-semibold text-foreground">{of.medianAge}</b></span> : null}{of.nationalities[0] ? <span>{of.nationalities.slice(0, 2).map((n) => n.name).join(', ')}</span> : null}{of.verifiedCount ? <span>ID verified <b className="font-semibold text-foreground">{of.verifiedCount}/{of.active.length}</b></span> : null}</div> : null}
     {act.length ? <div className="divide-y">{act.slice(0, limit).map((p, i) => <PersonRow key={i} p={p} vm={vm} />)}</div> : <Muted>No current {w.many.toLowerCase()}.</Muted>}
-    {more ? <MoreLink href={U.officers(vm.number, 'table')}>{more} on the full list</MoreLink> : null}
+    {footer}
   </Section>
 }
 
@@ -263,7 +310,7 @@ function SimBody({ k, vm }) {
   if (s.err) return <Muted className="text-destructive">{s.err.message || String(s.err)}</Muted>
   const d = s.data, notes = (d.notes || []).filter(Boolean).map((t) => <Note key={t}>{t}</Note>)
   if (k === 'connected') return <div className="grid gap-2"><Note>Companies sharing a director or owner with this company (matched by Companies House ID)</Note>
-    {d.rows.length ? <div className="divide-y">{d.rows.map((r) => <div className="grid gap-0.5 py-2" key={r.number}><div className="flex items-center justify-between gap-2"><a className="truncate text-sm font-medium hover:underline" href={U.company(r.number, r.name)}>{r.name}</a><St label={r.status} colour={r.colour} /></div><span className="text-xs text-muted-foreground">Linked through {r.links.slice(0, 3).map((l, i) => <span key={i}>{i ? '; ' : ''}{l.href ? <a className="underline-offset-4 hover:underline" href={l.href}>{l.name}</a> : l.name}, {l.role.toLowerCase()}</span>)}{r.links.length > 3 ? ` and ${r.links.length - 3} more` : ''}</span></div>)}</div> : null}{notes}</div>
+    {d.rows.length ? <div className="divide-y">{d.rows.map((r) => <div className="flex items-start gap-3 py-2" key={r.number}><CoMark className="mt-0.5 size-7" name={r.name} /><div className="grid min-w-0 flex-1 gap-0.5"><div className="flex items-center justify-between gap-2"><a className="truncate text-sm font-medium hover:underline" href={U.company(r.number, r.name)}>{r.name}</a><St label={r.status} colour={r.colour} /></div><span className="text-xs text-muted-foreground">Linked through {r.links.slice(0, 3).map((l, i) => <span key={i}>{i ? '; ' : ''}{l.href ? <a className="underline-offset-4 hover:underline" href={l.href}>{l.name}</a> : l.name}, {l.role.toLowerCase()}</span>)}{r.links.length > 3 ? ` and ${r.links.length - 3} more` : ''}</span></div></div>)}</div> : null}{notes}</div>
   if (d.empty) return <div className="grid gap-2"><Muted>{d.empty}</Muted>{notes}</div>
   return <div className="grid gap-2"><SimRows items={d.items} />{notes}</div>
 }

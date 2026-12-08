@@ -14,7 +14,7 @@ const pathOf = (key) => String(key || '').replace(/^#/, '').split('?')[0] || '/'
 const curKey = () => keyOf(location.hash || '#/')
 const pageName = () => (document.title || '').replace(/ · Zuli$/, '') || 'previous page'
 export const trail = () => ss.get(TK, { at: '', items: [] })
-let lastKey = curKey(), samePage = false
+let lastKey = curKey(), samePage = false, lastZ = '', lastLen = -1
 
 /* Called from a document-level click listener (see install()). */
 function record(toHref) {
@@ -40,7 +40,12 @@ export function onRoute(key) {
   const wasPop = !!st0.zprev
   const prev = lastKey; lastKey = key
   samePage = pathOf(prev) === p && prev !== key
-  try { if (!wasPop) history.replaceState({ ...st0, zprev: prev || key }, '') } catch { /* ignore */ }
+  /* A same-page change made with location.replace (Officers Table/Changes, ranges) swaps the entry rather than adding
+     one, so it inherits the replaced entry's origin; otherwise Back-to-company would stop using history.back (t433u). */
+  const replaced = samePage && !wasPop && history.length === lastLen && lastZ
+  const z = wasPop ? st0.zprev : replaced ? lastZ : prev || key
+  try { if (!wasPop) history.replaceState({ ...st0, zprev: z }, '') } catch { /* ignore */ }
+  lastZ = z; lastLen = history.length
   return wasPop
 }
 export function backItems(key) { const t = trail(); return t.at === pathOf(key) ? t.items : [] }

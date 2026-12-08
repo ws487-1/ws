@@ -201,3 +201,30 @@ html[data-t-toaststyle=minimal] [data-sonner-toast] { box-shadow: none !importan
 .z-map-dot { width: 16px; height: 16px; border-radius: 50%; background: #245091; border: 3px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .4); }
 .z-map-dot.pulse { animation: z-pulse 1.8s ease-out infinite; }
 @keyframes z-pulse { 0% { box-shadow: 0 0 0 0 rgb(36 80 145 / .5), 0 1px 5px rgb(0 0 0 / .4); } 100% { box-shadow: 0 0 0 16px rgb(36 80 145 / 0), 0 1px 5px rgb(0 0 0 / .4); } }
+
+/* ---- Experiments panel (t433u, lib/exp.ts). Nothing here applies until a control is moved off its default. ---- */
+/* Status formats ("bold" = live: semibold coloured text). Same rules for every status colour. */
+.st.st-plain { font-weight: 500; }
+.st.st-black { font-weight: 600; color: var(--foreground); }
+.st.st-caps { font-weight: 600; color: var(--foreground); font-variant-caps: all-small-caps; letter-spacing: .04em; font-size: 1.08em; }
+.st.st-accent { font-weight: 600; }
+.st.st-accent.green { color: var(--z-accent); }
+.st.st-dot { font-weight: 500; color: var(--foreground); display: inline-flex; align-items: center; gap: .4em; }
+.st.st-dot .st-dot { width: .5em; height: .5em; border-radius: 50%; flex: none; }
+.st.st-dot.green .st-dot { background: var(--ok); }
+.st.st-dot.amber .st-dot { background: oklch(0.555 0.163 48.998); }
+.dark .st.st-dot.amber .st-dot { background: oklch(0.828 0.189 84.429); }
+.st.st-dot.red .st-dot { background: var(--destructive); }
+.st.st-dot.grey .st-dot { background: var(--muted-foreground); }
+.st.st-label { font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: .75em; }
+.st.st-bolder { font-weight: 700; }
+/* Dimensions */
+@media (min-width: 768px) {
+  html[data-x-gutx] .z-main-pad { padding-left: var(--x-gutx); padding-right: var(--x-gutx); }
+  html[data-x-guty] .z-main-pad { padding-top: var(--x-guty); padding-bottom: var(--x-guty); }
+  html[data-x-exptop] .z-main-pad:has(> .z-exp-page) { padding-top: var(--x-exptop); }
+}
+html[data-x-pad] [data-slot=card] { --card-spacing: var(--x-pad); }
+/* Floating experiments panel */
+.z-exp-panel { position: fixed; z-index: 40; width: 320px; max-height: min(640px, calc(100vh - 24px)); display: flex; flex-direction: column; }
+.z-exp-panel input[type=range] { accent-color: var(--z-accent); }

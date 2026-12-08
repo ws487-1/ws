@@ -5,8 +5,17 @@ import { flushSync } from 'react-dom'
    the content area fades out to the background and the new page fades in. CSS in zuli.css (z-main). */
 const canVT = () => typeof document !== 'undefined' && 'startViewTransition' in document && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 if (typeof document !== 'undefined' && canVT()) document.documentElement.classList.add('z-vt')
+/* t433u: a change that stays on the same company page (Officers Table/Changes, Charges tabs, Filing history filters and
+   pager, all in the query string) skips the cross-fade: the page isn't remounted (App keys company pages by path), so
+   fading the whole content area out and in only made it flicker. */
+let lastHash = typeof window !== 'undefined' ? window.location.hash || '#/' : '#/'
+const sameCompanyPage = (a: string, b: string) => { const x = parse(a), y = parse(b); return x.parts[0] === 'company' && x.path === y.path }
 const sub = (cb: () => void) => {
-  const h = () => { if (!canVT() || document.visibilityState !== 'visible') { cb(); return } try { (document as any).startViewTransition(() => flushSync(cb)) } catch { cb() } }
+  const h = () => {
+    const prev = lastHash, next = window.location.hash || '#/'; lastHash = next
+    if (!canVT() || document.visibilityState !== 'visible' || sameCompanyPage(prev, next)) { cb(); return }
+    try { (document as any).startViewTransition(() => flushSync(cb)) } catch { cb() }
+  }
   window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h)
 }
 const snap = () => window.location.hash || '#/'

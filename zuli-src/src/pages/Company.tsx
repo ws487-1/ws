@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Calendar, Users, ChartPie, Landmark } from 'lucide-react'
 import { Stat, ProfileSkeleton, ErrorCard, ProfileCtx } from '@/components/z/bits'
 import { CompanyHeader, Deadlines, People, Ownership, Charges, Insolvency, Filings, Similar, UkEst, Board } from '@/components/z/tiles'
-import { ReportButton } from '@/components/z/report'
 import { loadCompany, peekCompany, nation, normNumber } from '@/lib/data'
 import { useLoad, setTitle } from '@/lib/hooks'
 import { useCrumbs } from '@/lib/crumbs'
@@ -37,10 +36,9 @@ export function CompanyPage({ route, n: raw }) {
   const { vm, ukEst } = s.data
   const f = Object.fromEntries(vm.keyFacts.map((x) => [x.key, x]))
   const stat = (k, href?) => (f[k] ? <Stat label={f[k].label} value={f[k].value} sub={f[k].sub} tone={f[k].tone} icon={ICONS[k]} href={href} style={tw.stat} /> : null)
-  const report = <ReportButton number={vm.number} />
   return <ProfileCtx.Provider value={{ here: route.key, name: vm.name }}>
     <div className={cn('z-stack', !s.cached && 'z-fade')}>
-      <CompanyHeader vm={vm} nat={nat} report={report} />
+      <CompanyHeader vm={vm} nat={nat} />
       <div className="bento">
         <div className="s3">{stat('age')}</div><div className="s3">{stat('directors', U.officers(vm.number, 'table'))}</div><div className="s3">{stat('owners')}</div><div className="s3">{stat('charges')}</div>
         {vm.insolvency.cases.length ? <div className="s12"><Insolvency vm={vm} /></div> : null}

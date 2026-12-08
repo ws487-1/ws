@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { House, Search, Bookmark, Bell, Settings, SlidersHorizontal, CircleHelp, Menu, Moon, Sun, Building2, UserRound, ChevronsUpDown, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -21,6 +21,8 @@ import { useCrumbTrail } from '@/lib/crumbs'
 import { useTweaks } from '@/lib/tweaks'
 import { FiltersCtx, FiltersSheet } from '@/components/z/filters'
 import { CommandPalette } from '@/components/z/command'
+import { ExpPanel } from '@/components/z/exp-panel'
+import { setExpPanel } from '@/lib/exp'
 import { ModK } from '@/pages/Home'
 import { Home } from '@/pages/Home'
 import { SearchPage } from '@/pages/Search'
@@ -45,10 +47,20 @@ function Logo({ className = '' }) {
 const NAV = [['home', '#/', 'Home', House], ['search', '#/search', 'Search', Search], ['saved', '#/saved', 'Saved', Bookmark], ['alerts', '#/alerts', 'Alerts', Bell], ['settings', '#/settings', 'Settings', Settings]]
 
 /* Account menu: quick links and a light/dark switch. */
+/* Hidden experiments (t433u): tapping the account icon again while this menu is open closes the menu and opens the
+   floating Experiments panel (components/z/exp-panel.tsx). The menu is non-modal so that second tap reaches the
+   trigger; a window-level capture listener sees it before Radix toggles the menu shut. */
 function AccountMenu({ children, side = 'bottom', align = 'end' }) {
   const [tw, set] = useTweaks()
+  const [open, setOpen] = useState(false)
+  const trig = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const f = (e) => { if (trig.current && trig.current.contains(e.target)) setExpPanel(true) }
+    window.addEventListener('pointerdown', f, true); return () => window.removeEventListener('pointerdown', f, true)
+  }, [open])
   const dark = document.documentElement.classList.contains('dark')
-  return <DropdownMenu><DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+  return <DropdownMenu open={open} onOpenChange={setOpen} modal={false}><DropdownMenuTrigger asChild ref={trig}>{children}</DropdownMenuTrigger>
     <DropdownMenuContent side={side} align={align} className="w-60">
       <DropdownMenuLabel className="flex items-center gap-2 font-normal"><Avatar className="size-8 rounded-lg"><AvatarFallback className="rounded-lg">Z</AvatarFallback></Avatar><div className="grid leading-tight"><span className="text-sm font-medium">Zuli</span><span className="text-xs text-muted-foreground">{chKey() ? 'API key saved' : 'No API key'}</span></div></DropdownMenuLabel>
       <DropdownMenuSeparator />
@@ -148,9 +160,13 @@ export default function App() {
   else if (p[0] === 'pdf') page = <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}><PdfPage route={route} /></Suspense>
   else page = <p className="text-muted-foreground">Page not found. <a className="underline" href="#/">Home</a></p>
   const tools = <HeaderTools openCmd={() => setCmd(true)} openFilters={openFilters} tw={tw} />
-  const overlays = <><FiltersSheet key={fKey} open={fOpen} onOpenChange={setFOpen} route={route} /><CommandPalette open={cmd} onOpenChange={setCmd} openFilters={openFilters} /><Toaster />{AiTest && p[0] === 'company' && p[1] ? <Suspense fallback={null}><AiTest n={p[1]} /></Suspense> : null}</>
+  const overlays = <><FiltersSheet key={fKey} open={fOpen} onOpenChange={setFOpen} route={route} /><CommandPalette open={cmd} onOpenChange={setCmd} openFilters={openFilters} /><ExpPanel /><Toaster />{AiTest && p[0] === 'company' && p[1] ? <Suspense fallback={null}><AiTest n={p[1]} /></Suspense> : null}</>
   /* Same-page changes (tabs, range, filters, pagers that live in the URL) hold the old height until it's safe to drop. */
-  const main = <Hold k={route.key} same={samePath} className="flex flex-1 flex-col"><div className="z-content flex flex-1 flex-col gap-[var(--gap)] p-4 md:p-6" key={route.key}><BackBar routeKey={route.key} />{page}</div></Hold>
+  /* Company pages are keyed by path, not the full key, so a query-only change (Officers Table/Changes, Charges tabs,
+     Filing history filters) re-renders in place instead of remounting (the flicker, t433u). People pages share the path
+     '/person' and differ by ?id=, so everything else keeps the full key. */
+  const mountKey = p[0] === 'company' ? route.path : route.key
+  const main = <Hold k={route.key} same={samePath} className="flex flex-1 flex-col"><div className="z-content z-main-pad flex flex-1 flex-col gap-[var(--gap)] p-4 md:p-6" key={mountKey}><BackBar routeKey={route.key} />{page}</div></Hold>
   return <FiltersCtx.Provider value={{ open: openFilters }}>
     {tw.layout === 'topbar' ? <div className="flex min-h-svh flex-col"><TopBar active={active} tools={tools} routeKey={route.key} />
       {tw.breadcrumbs === 'on' ? <div className="z-content w-full px-4 pt-4 md:px-6"><Crumbs /></div> : null}{main}</div> :

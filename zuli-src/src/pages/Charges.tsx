@@ -88,7 +88,7 @@ export function ChargesPage({ route, n: raw }) {
   const lenders = new Set(items.flatMap((x) => x.entitled))
   const first = items.map((x) => x.createdIso).filter(Boolean).sort()[0]
   const total = c ? c.total : 0
-  return <div className="z-stack">
+  return <div className="z-stack z-exp-page">
     <PageHead title="Charges" desc={vm ? <><a className="font-medium text-foreground underline-offset-4 hover:underline" href={U.company(n)}>{vm.name}</a> · No. {n}{total ? ` · ${total} registered${first ? ' since ' + first.slice(0, 4) : ''}` : ''}</> : 'No. ' + n} />
     {!c ? <Card><CardContent><Rows n={6} /></CardContent></Card> : !total ? <Card><CardContent><Muted>No charges registered against this company. A charge is security a lender takes over company assets, like a mortgage or debenture; none has been filed here.</Muted></CardContent></Card> : <>
       <Card><CardContent><div className="flex flex-wrap gap-x-10 gap-y-3">

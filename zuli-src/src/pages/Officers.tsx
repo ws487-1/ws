@@ -38,7 +38,7 @@ export function OfficersPage({ route, n: raw }) {
   const showRange = view === 'changes'
   const dq = disqByPn()
   const rows = vm ? vm.officers.active.concat(vm.officers.former) : []
-  return <div className={cn('z-stack', !s.cached && vm && 'z-fade')}>
+  return <div className={cn('z-stack z-exp-page', !s.cached && vm && 'z-fade')}>
     <PageHead title={word} desc={vm ? <><a className="font-medium text-foreground underline-offset-4 hover:underline" href={U.company(n)}>{vm.name}</a> · No. {n} · {vm.officers.counts.active} current · {vm.officers.counts.resigned} resigned</> : 'No. ' + n} />
     <Card><CardContent className="grid gap-5">
       {!vm ? <Rows n={3} /> : <>

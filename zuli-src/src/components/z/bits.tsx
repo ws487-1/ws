@@ -12,6 +12,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { note } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useAvatars, personColours, companyColours, companyUsesInitials, radiusOf, hashOf } from '@/lib/avatars'
+import { useExp } from '@/lib/exp'
+import { useCrumbTrail } from '@/lib/crumbs'
+import { keyOf, U as UR } from '@/lib/router'
+import { peekCompany } from '@/lib/data'
+import { saved, viewedList } from '@/lib/store'
 
 /* Profile context: open buttons on a profile remember it so the expanded view shows "Back to …". */
 export const ProfileCtx = createContext<{ here: string; name: string } | null>(null)
@@ -46,7 +51,12 @@ export function Cp({ v, children }: { v: string; children?: ReactNode }) {
   const copy = () => { navigator.clipboard?.writeText(v).then(() => { setC(true); setTimeout(() => setC(false), 1200); note('Copied', { description: v.length > 80 ? v.slice(0, 80) + '…' : v }) }, () => note('Copy failed')) }
   return <span className={'cp' + (c ? ' copied' : '')} role="button" tabIndex={0} title={c ? 'Copied' : 'Click to copy'} onClick={copy} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy() } }}>{children ?? v}</span>
 }
-export const St = ({ label, colour }) => (label ? <span className={'st ' + (colour || 'grey')}>{label}</span> : null)
+/* Status text. `head` = the company overview status line; the experiments panel can restyle it (and, optionally, the
+   statuses in lists too). 'bold' is the live look. */
+export const St = ({ label, colour, head = false }: any) => {
+  const x = useExp(), f = head || x.stLists === 'on' ? x.stFormat : 'bold'
+  return label ? <span className={cn('st', colour || 'grey', f !== 'bold' && 'st-' + f)}>{f === 'dot' ? <span className="st-dot" aria-hidden="true" /> : null}{label}</span> : null
+}
 /* ID verification label with a hover/tap popover. Officer rows: verified + overdue (no "due"); PSC rows: all states
    (grey "due {date}"). */
 const ID_TEXT = {
@@ -78,9 +88,10 @@ export function OpenBtn({ href, label }) {
   const prof = useProfile()
   return <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon-sm" asChild><a href={href} aria-label={label}><ArrowUpRight /></a></Button></TooltipTrigger><TooltipContent>{label}</TooltipContent></Tooltip>
 }
-export function MoreLink({ href, children }) {
-  const prof = useProfile()
-  return <Button variant="link" size="sm" className="h-auto px-0" asChild><a href={href}>{children}</a></Button>
+/* "All N charges", "All N changes", the Officers footer: link text in the accent (was the old --primary blue, t433u).
+   `tone` is for the Officers-footer experiment only. */
+export function MoreLink({ href, children, tone = 'accent' }: any) {
+  return <Button variant="link" size="sm" className={cn('h-auto px-0', tone === 'accent' ? 'text-(--z-accent)' : tone === 'muted' ? 'text-muted-foreground' : tone === 'black' ? 'text-foreground' : '')} asChild><a href={href}>{children}</a></Button>
 }
 
 /* Section card: icon + title, a muted count line, optional action (open button), then content. */
@@ -144,8 +155,29 @@ export function ErrorCard({ e }) {
   return <Card><CardContent className="flex items-start gap-3"><CircleAlert className="mt-0.5 size-5 text-destructive" /><div className="grid gap-2"><p className="font-medium">{msg}</p>{e && (e.code === 'nokey' || e.code === '401') ? <Button size="sm" asChild className="w-fit"><a href="#/settings">Open Settings</a></Button> : null}</div></CardContent></Card>
 }
 /* Back link (global, above every page). One level: "Back to X". Trail (setting): up to three earlier pages, oldest first. */
+/* Company sub-pages (Officers, Filing history, Charges) always offer "Back to {company}" (t433u): before, the button only
+   came from the click trail, so a direct link, a new tab, or Back from a person page (the one-level trail had been
+   used up) left these pages with no way back except the breadcrumb. The name comes from whatever is known first: the
+   page's own breadcrumb, the cached profile, the trail, saved or recently viewed, else "company". If the previous history
+   entry is the company page we go back (scroll is restored), otherwise we navigate there. */
+const SUBPAGE = /^\/company\/([^/?]+)\/(officers|filings|charges)(?:\?|$)/
+function companyName(n, crumbs, items) {
+  const c = crumbs && crumbs[1]
+  if (c && c.href && keyOf(c.href).split('?')[0] === '/company/' + n && c.label && c.label !== n) return c.label
+  const vm = peekCompany(n); if (vm && vm.vm && vm.vm.name) return vm.vm.name
+  const t = items.find((x) => String(x.key).split('?')[0] === '/company/' + n); if (t && t.name && t.name !== 'previous page') return t.name
+  const v = viewedList().find((x) => x.type === 'company' && x.id === n); if (v) return v.name
+  const sv = saved().find((x) => x.kind === 'company' && x.number === n); if (sv) return sv.name
+  return 'company'
+}
 export function BackBar({ routeKey }) {
   const items = backItems(routeKey)
+  const crumbs = useCrumbTrail()
+  const sub = SUBPAGE.exec(String(routeKey))
+  if (sub) {
+    const n = sub[1], key = '/company/' + n
+    return <Button variant="ghost" size="sm" className="back-btn -mb-1 -ml-2 w-fit max-w-full text-muted-foreground" onClick={() => goBackTo({ key, href: UR.company(n) }, 1)}><ArrowLeft /><span className="truncate">Back to {companyName(n, crumbs, items)}</span></Button>
+  }
   if (!items.length) return null
   if (items.length === 1) return <Button variant="ghost" size="sm" className="back-btn -mb-1 -ml-2 w-fit text-muted-foreground" onClick={() => goBackTo(items[0], 1)}><ArrowLeft />Back to {items[0].name}</Button>
   return <nav aria-label="Back trail" className="-mb-1 flex min-w-0 flex-wrap items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4 shrink-0" />{items.map((x, i) => <Fragment key={i}>{i ? <ChevronRight className="size-3.5 shrink-0 opacity-60" /> : null}<button type="button" className="max-w-56 truncate rounded px-1 py-0.5 hover:bg-accent hover:text-foreground" onClick={() => goBackTo(x, items.length - i)}>{x.name}</button></Fragment>)}</nav>

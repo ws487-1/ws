@@ -16,7 +16,8 @@ export async function makeReport(number, win?) {
   setTimeout(() => URL.revokeObjectURL(url), 120000)
   return { name, tab: !!win }
 }
-export function ReportButton({ number, className = '' }) {
+/* The build-and-open action, shared by the Download report button and the actions menus (experiments). */
+export function useReport(number) {
   const [busy, setBusy] = useState(false)
   const go = async () => {
     if (busy) return
@@ -29,5 +30,9 @@ export function ReportButton({ number, className = '' }) {
     catch (e) { console.error(e); if (win) win.close(); note('Couldn\u2019t build the report', { description: e.message || String(e) }) }
     finally { setBusy(false) }
   }
+  return { busy, go }
+}
+export function ReportButton({ number, className = '' }) {
+  const { busy, go } = useReport(number)
   return <Button variant="outline" onClick={go} disabled={busy} className={cn(className)} title="Company report as a PDF (work in progress)">{busy ? <LoaderCircle className="animate-spin" /> : <FileDown />}{busy ? 'Building…' : 'Download report'}</Button>
 }

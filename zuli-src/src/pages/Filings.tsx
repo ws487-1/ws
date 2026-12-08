@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { cn } from "@/lib/utils"
 import { useEffect, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -46,15 +47,14 @@ export function FilingsPage({ route, n: raw }) {
     const t = text.toLowerCase()
     const items = N.filings({ items: all, total_count: all.length }).items.filter((it) => (!from || it.dateIso >= from) && (!to || it.dateIso <= to) && (!t || (it.title + ' ' + it.typeCode + ' ' + it.categoryLabel).toLowerCase().includes(t)))
     return { prof, items: items.slice((page - 1) * per, page * per), total: items.length, note }
-  }, [route.key])
+  }, [route.key], undefined, true)
   const name = s.data ? N.profile(s.data.prof).name : n
   useCrumbs([{ label: 'Companies', href: '#/search' }, { label: name, href: U.company(n) }, { label: 'Filing history' }], [name])
   useEffect(() => { setTitle(s.data ? 'Filing history · ' + name : 'Filing history'); if (s.data) canonical(U.filings(n, name)) }, [s.data, route.raw])
   const cats = Object.entries(N.FH_CAT).sort((a: any, b: any) => a[1].localeCompare(b[1]))
   if (s.err) return <div className="z-stack"><ErrorCard e={s.err} /></div>
   const d = s.data
-  return <div className="z-stack">
-    
+  return <div className="z-stack z-exp-page">
     <PageHead title="Filing history" desc={d ? <><CompanyLine p={d.prof} /> · {d.total.toLocaleString('en-GB')} filings</> : 'No. ' + n} />
     <Card><CardContent className="grid gap-4">
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[14rem_10rem_10rem_minmax(0,1fr)_auto] lg:items-end" onSubmit={(e) => { e.preventDefault(); nav({ from: f.from, to: f.to, q: f.q.trim(), page: '' }) }}>
@@ -64,8 +64,8 @@ export function FilingsPage({ route, n: raw }) {
         <div className="grid gap-1.5"><Label htmlFor="flQ">Search</Label><Input id="flQ" type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Description or form type" /></div>
         <div className="flex gap-2"><Button type="submit" variant="outline"><Search />Search</Button>{cat || from || to || text ? <Button variant="ghost" asChild><a href={'#' + path}><X />Clear</a></Button> : null}</div>
       </form>
-      {s.loading ? <Rows n={8} /> : !d.items.length ? <p className="text-sm text-muted-foreground">{from || to || text ? 'No filings match these filters.' : 'No filings found.'}</p> : <>
-        <FilingTable items={d.items} />
+      {s.loading && !d ? <Rows n={8} /> : !d.items.length ? <p className="text-sm text-muted-foreground">{from || to || text ? 'No filings match these filters.' : 'No filings found.'}</p> : <>
+        <div className={cn('transition-opacity duration-150', s.loading && 'pointer-events-none opacity-50')} aria-busy={s.loading || undefined}><FilingTable items={d.items} /></div>
         <Pager page={page} pages={Math.ceil(d.total / per)} total={d.total} from={(page - 1) * per + 1} to={(page - 1) * per + d.items.length} href={(p) => '#' + withParams(path, { category: cat, from, to, q: text, page: p })} /></>}
       {d && d.note ? <Note>{d.note}</Note> : null}
     </CardContent></Card>
