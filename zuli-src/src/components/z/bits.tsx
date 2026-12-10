@@ -28,7 +28,9 @@ const coInitials = (n, max) => initials(String(n || '').replace(/\b(limited|ltd|
 const tint = (n) => 'b' + (hashOf(n) % 6 + 1)
 /* Size: the Tailwind size-N in className is the base; the Experimental size slider scales it. */
 const baseN = (cls) => { const m = String(cls).match(/(?:^|\s)size-(\d+(?:\.\d+)?)(?!\S)/g); return m ? +m[m.length - 1].trim().slice(5) : 8 }
-const sizeStyle = (v, cls) => { if (v.size === 100) return {}; const n = baseN(cls) * v.size / 100; return { width: `calc(var(--spacing) * ${n})`, height: `calc(var(--spacing) * ${n})`, fontSize: `calc(var(--spacing) * ${n * 0.35})`, '--av-ic': `calc(var(--spacing) * ${n / 2})` } }
+/* t434u: always returns the font-size too (35% of the avatar), so initials scale with big avatars (the officer page header)
+   and with the size setting; before, the fallback had a fixed .7rem and only the icon and box scaled. */
+const sizeStyle = (v, cls) => { const n = baseN(cls) * v.size / 100; return { width: `calc(var(--spacing) * ${n})`, height: `calc(var(--spacing) * ${n})`, fontSize: `calc(var(--spacing) * ${n * 0.35})`, '--av-ic': `calc(var(--spacing) * ${n / 2})` } }
 /* Initials in a shadcn Avatar. Default colours come from the CSS (.ini.b1–b6); Settings → Experimental can override them. */
 export const Ini = ({ name, className = '' }) => {
   const v = useAvatars(), c = personColours(v, name), r = radiusOf(v)
@@ -51,12 +53,23 @@ export function Cp({ v, children }: { v: string; children?: ReactNode }) {
   const copy = () => { navigator.clipboard?.writeText(v).then(() => { setC(true); setTimeout(() => setC(false), 1200); note('Copied', { description: v.length > 80 ? v.slice(0, 80) + '…' : v }) }, () => note('Copy failed')) }
   return <span className={'cp' + (c ? ' copied' : '')} role="button" tabIndex={0} title={c ? 'Copied' : 'Click to copy'} onClick={copy} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy() } }}>{children ?? v}</span>
 }
-/* Status text. `head` = the company overview status line; the experiments panel can restyle it (and, optionally, the
-   statuses in lists too). 'bold' is the live look. */
+/* Status text. `head` = the company overview status line. The look comes from the Experiments panel (lib/exp.ts); since
+   t434u the default is bold in a softer colour, in the overview and in lists (stLists 'on'). With stLists 'off' lists keep
+   the original semibold, original colours. */
 export const St = ({ label, colour, head = false }: any) => {
-  const x = useExp(), f = head || x.stLists === 'on' ? x.stFormat : 'bold'
-  return label ? <span className={cn('st', colour || 'grey', f !== 'bold' && 'st-' + f)}>{f === 'dot' ? <span className="st-dot" aria-hidden="true" /> : null}{label}</span> : null
+  const x = useExp(), on = head || x.stLists === 'on', f = on ? x.stFormat : 'bold'
+  if (!label) return null
+  const cls = ['st', colour || 'grey']
+  if (f !== 'bold') cls.push('st-' + f)
+  if (on) {
+    if (!['black', 'caps', 'accent'].includes(f) && x.stColour !== 'original') cls.push('stc-' + x.stColour)
+    if (x.stWeight !== 'auto') cls.push('st-w' + x.stWeight)
+    if (x.stSize !== 'default') cls.push('st-sz-' + x.stSize)
+    if (x.stCase !== 'normal') cls.push('st-case-' + x.stCase)
+  }
+  return <span className={cls.join(' ')}>{f === 'dot' ? <span className="st-dot" aria-hidden="true" /> : null}{label}</span>
 }
+
 /* ID verification label with a hover/tap popover. Officer rows: verified + overdue (no "due"); PSC rows: all states
    (grey "due {date}"). */
 const ID_TEXT = {

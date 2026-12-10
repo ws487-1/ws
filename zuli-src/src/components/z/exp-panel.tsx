@@ -17,12 +17,17 @@ import { note } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 const POS = 'zuli.exp.pos'
+const ST_KEYS = ['stFormat', 'stPos', 'stLists', 'stColour', 'stWeight', 'stSize', 'stCase']
 const COLOURS = [['default', 'Zuli blue shades (original)'], ['accent', 'Accent shades (default)'], ['mono', 'Greyscale'], ['multi', 'Multi-colour'], ['custom', 'Custom hue range']]
 const COMPANY = [['icon', 'Grey, building icon (original)'], ['accent-icon', 'Accent tint, building icon (default)'], ['accent-initials', 'Accent with initials'], ['outline', 'Accent outline with initials'], ['mono-initials', 'Grey with initials'], ['none', 'No marker']]
-const ST_FORMAT = [['bold', 'Coloured, semibold (current)'], ['bolder', 'Coloured, bold'], ['plain', 'Coloured, regular weight'], ['black', 'Black text'], ['caps', 'Black small caps'], ['accent', 'Accent for active'], ['dot', 'Coloured dot + black text'], ['label', 'Uppercase tracked label']]
-const ST_POS = [['above', 'Above the name (current)'], ['after', 'After the name'], ['meta', 'Start of the company type / number line']]
+const ST_FORMAT = [['bolder', 'Coloured, bold (default)'], ['bold', 'Coloured, semibold (original)'], ['plain', 'Coloured, regular weight'], ['black', 'Black text'], ['caps', 'Black small caps'], ['accent', 'Accent for active'], ['dot', 'Coloured dot + black text'], ['label', 'Uppercase tracked label']]
+const ST_COLOUR = [['soft', 'Softer (default)'], ['softer', 'Softest'], ['original', 'Original']]
+const ST_WEIGHT = [['auto', 'From the format (default)'], ['500', 'Medium 500'], ['600', 'Semibold 600'], ['700', 'Bold 700'], ['800', 'Extra bold 800']]
+const ST_SIZE = [['default', 'Default'], ['sm', 'Smaller'], ['lg', 'Larger']]
+const ST_CASE = [['normal', 'As written (default)'], ['upper', 'Uppercase, tracked'], ['small', 'Small caps']]
+const ST_POS = [['above', 'Above the name (default)'], ['after', 'After the name'], ['meta', 'Start of the company type / number line']]
 const FOOT = [['accent', 'Accent link (default)'], ['original', 'Old blue link (original)'], ['muted', 'Grey link'], ['black', 'Black link'], ['button', '"View all N officers" button'], ['header', 'Counts in the tile header only'], ['hidden', 'Hidden']]
-const ACTIONS = [['separate', 'Separate buttons (current)'], ['menu', 'Single "Actions" dropdown'], ['split', 'Split button: Save + menu'], ['icons', 'Icon-only row with tooltips'], ['more', 'Save + "…" more menu']]
+const ACTIONS = [['separate', 'Separate buttons (original)'], ['menu', 'Single "Actions" dropdown'], ['split', 'Split button: Save + menu (default)'], ['icons', 'Icon-only row with tooltips'], ['more', 'Save + "…" more menu']]
 /* Where to see each status (real companies; numbers link straight to the overview). */
 const ST_EXAMPLES = [['Active', 'green', '08804411', 'Revolut'], ['Dissolved', 'red', 'NI628461', 'Galgorm Castle Florist'], ['Liquidation', 'red', 'NI628557', 'iPrint and Design'], ['In administration', 'red', '12401266', 'Appletree Farm Cressing'], ['Receivership', 'red', 'OC411283', 'Absolute Lyon Way LLP'], ['Voluntary arrangement', 'red', '11293156', 'Clear Pay Contracts'], ['Insolvency proceedings', 'red', '10385935', 'Octevo Housing Solutions'], ['Converted / closed', 'amber', '12543499', 'Bury Veterans Hub Cafe CIC'], ['Removed', 'grey', 'OE001803', 'Denvale Properties'], ['Open', 'green', 'BR017389', 'Burnt Toast Interactive'], ['Closed', 'grey', 'BR017426', 'AXA Real Estate']]
 
@@ -44,10 +49,10 @@ const px = (v, d) => v + 'px' + (v === d ? ' (default)' : '')
 export function settingsJson(x, av) {
   const pick = (v, d) => Object.fromEntries(Object.keys(d).map((k) => [k, v[k]]))
   const o = {
-    zuliExperiments: 1,
+    zuliExperiments: 2,
     profilePictures: pick(av, AV_DEFAULTS),
     dimensions: { expTop: x.expTop, gutX: x.gutX, gutY: x.gutY, tileGap: x.tileGap, tilePad: x.tilePad },
-    companyStatus: { stFormat: x.stFormat, stPos: x.stPos, stLists: x.stLists },
+    companyStatus: { stFormat: x.stFormat, stPos: x.stPos, stLists: x.stLists, stColour: x.stColour, stWeight: x.stWeight, stSize: x.stSize, stCase: x.stCase },
     officersFooter: x.offFoot,
     overviewButtons: { actions: x.actions, mapInMenu: x.mapInMenu },
   }
@@ -118,16 +123,20 @@ export function ExpPanel() {
         <Row label="Gutter, top and bottom" value={px(x.gutY, EXP_DEFAULTS.gutY)}><Sl label="Gutter, top and bottom" min={8} max={64} value={x.gutY} onChange={set('gutY')} /></Row>
         <Row label="Gap between tiles" value={px(x.tileGap, EXP_DEFAULTS.tileGap)}><Sl label="Gap between tiles" min={4} max={32} value={x.tileGap} onChange={set('tileGap')} /></Row>
         <Row label="Padding inside tiles" value={px(x.tilePad, EXP_DEFAULTS.tilePad)}><Sl label="Padding inside tiles" min={8} max={32} value={x.tilePad} onChange={set('tilePad')} /></Row>
-        <p className="text-[11px] text-muted-foreground">Top gap applies to the Officers, Filing history and Charges pages only. Values are rounded; the live CSS is 22.8, 9.5 and 15.2px.</p>
+        <p className="text-[11px] text-muted-foreground">Top gap applies to the Officers, Filing history and Charges pages only.</p>
       </Group>
-      <Group title="Company status" onReset={() => setExp({ stFormat: EXP_DEFAULTS.stFormat, stPos: EXP_DEFAULTS.stPos, stLists: EXP_DEFAULTS.stLists })} dirty={x.stFormat !== EXP_DEFAULTS.stFormat || x.stPos !== EXP_DEFAULTS.stPos || x.stLists !== EXP_DEFAULTS.stLists}>
+      <Group title="Status text" onReset={() => setExp(Object.fromEntries(ST_KEYS.map((k) => [k, EXP_DEFAULTS[k]])))} dirty={ST_KEYS.some((k) => x[k] !== EXP_DEFAULTS[k])}>
+        <Row label="Colour"><Sel value={x.stColour} opts={ST_COLOUR} onChange={set('stColour')} label="Status colour" /></Row>
+        <div className="grid grid-cols-2 gap-3"><Row label="Weight"><Sel value={x.stWeight} opts={ST_WEIGHT} onChange={set('stWeight')} label="Status weight" /></Row>
+          <Row label="Size"><Sel value={x.stSize} opts={ST_SIZE} onChange={set('stSize')} label="Status size" /></Row></div>
+        <Row label="Letter case"><Sel value={x.stCase} opts={ST_CASE} onChange={set('stCase')} label="Status letter case" /></Row>
         <Row label="Format"><Sel value={x.stFormat} opts={ST_FORMAT} onChange={set('stFormat')} label="Status format" /></Row>
         <Row label="Position"><Sel value={x.stPos} opts={ST_POS} onChange={set('stPos')} label="Status position" /></Row>
         <Row label="Also in lists (search, saved, appointments)"><Seg value={x.stLists} opts={[['off', 'Overview only'], ['on', 'Everywhere']]} onChange={set('stLists')} label="Also in lists" /></Row>
         <div className="grid gap-1 rounded-md border p-2 text-xs">{ST_EXAMPLES.map(([l, c, n, who]) => <a key={n} href={'#/company/' + n} className="flex min-w-0 items-center justify-between gap-2 rounded-sm px-1 py-0.5 hover:bg-muted"><St label={l} colour={c} head /><span className="min-w-0 truncate text-muted-foreground">{who} · {n}</span></a>)}</div>
       </Group>
       <Group title="Officers tile footer" onReset={() => setExp({ offFoot: EXP_DEFAULTS.offFoot })} dirty={x.offFoot !== EXP_DEFAULTS.offFoot}>
-        <Row label="“4 more current and 5 former on the full list”"><Sel value={x.offFoot} opts={FOOT} onChange={set('offFoot')} label="Officers footer" /></Row>
+        <Row label="“View 4 more current and 5 former”"><Sel value={x.offFoot} opts={FOOT} onChange={set('offFoot')} label="Officers footer" /></Row>
       </Group>
     </div>
     {fallback != null ? <div className="grid gap-1.5 border-t px-3 py-2"><span className="text-[11px] text-muted-foreground">Copying was blocked by the browser. The settings are selected below; press Cmd/Ctrl+C.</span>

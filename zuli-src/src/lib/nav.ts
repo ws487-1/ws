@@ -20,6 +20,8 @@ let lastKey = curKey(), samePage = false, lastZ = '', lastLen = -1
 function record(toHref) {
   const to = keyOf(toHref), from = curKey()
   if (pathOf(to) === pathOf(from)) return
+  /* t434u: nothing opened from Home gets a Back button; Home is the start page, and the sidebar/logo are the way back. */
+  if (pathOf(from) === '/') return
   const t = trail(), cap = 1
   let items = (t.at === pathOf(from) ? t.items : []).concat({ key: from, href: location.hash || '#/', name: pageName() })
   const loop = items.findIndex((x) => pathOf(x.key) === pathOf(to))

@@ -1,27 +1,31 @@
 // @ts-nocheck
-/* Experiments (t433u, 8 Dec 2026). Everything Will can fiddle with lives in one hidden floating panel
+/* Experiments (t433u, 8 Dec 2026; defaults and clean-slate reset t434u, 10 Dec 2026). Everything Will can fiddle with lives in one hidden floating panel
    (components/z/exp-panel.tsx, opened by tapping the account icon again while its menu is open). Stored in this
    browser only ('zuli.exp'); defaults are the live look. Dimensions land on <html> as CSS variables (zuli.css), the rest
    is read by components through useExp(). Profile pictures keep their own store (lib/avatars.ts, 'zuli.avatars'). */
+import './expmigrate'
 import { useEffect, useState } from 'react'
 const KEY = 'zuli.exp'
 export const EXP_DEFAULTS = Object.freeze({
-  /* Dimensions, px. Defaults are the live values rounded (the root font is 95%, so md:p-6 is 22.8px, the compact tile
-     gap 9.5px and tile padding 15.2px). Each only overrides the stock CSS once it's moved off its default. */
-  expTop: 23, // top gap on expanded tiles (Officers, Filing history, Charges pages)
-  gutX: 23, // space between the sidebar and the content (left and right)
-  gutY: 23, // space between the top bar and the content
-  tileGap: 10, // gap between tiles
-  tilePad: 15, // padding inside tiles
+  /* Dimensions, px. Will's values (t434u, 10 Dec 2026). */
+  expTop: 10, // top gap on expanded tiles (Officers, Filing history, Charges pages)
+  gutX: 13, // space between the sidebar and the content (left and right)
+  gutY: 13, // space between the top bar and the content
+  tileGap: 8, // gap between tiles
+  tilePad: 13, // padding inside tiles
   /* Company status ("Active", "Dissolved", …) */
-  stFormat: 'bold', // bold | plain | black | accent | dot | label
+  stFormat: 'bolder', // bolder (default) | bold (original semibold) | plain | black | caps | accent | dot | label
   stPos: 'above', // above | after | meta
-  stLists: 'off', // on = same format in lists (search, saved, appointments)
-  /* Officers tile footer ("4 more current and 5 former on the full list") */
+  stLists: 'on', // on = same format in lists (search, saved, appointments); off = lists keep the original look
+  stColour: 'soft', // soft (default) | softer | original
+  stWeight: 'auto', // auto (the format's own weight) | 500 | 600 | 700 | 800
+  stSize: 'default', // default | sm | lg
+  stCase: 'normal', // normal | upper | small
+  /* Officers tile footer ("View 4 more current and 5 former") */
   offFoot: 'accent', // accent | original | muted | black | button | header | hidden
   /* Overview actions (Save, Alerts, Download report) */
-  actions: 'separate', // separate | menu | split | icons | more
-  mapInMenu: 'off', // on = Map button moves into the actions menu (menu / split / more variants)
+  actions: 'split', // separate | menu | split | icons | more
+  mapInMenu: 'on', // on = Map moves into the actions menu (menu / split / more variants)
 })
 export type Exp = typeof EXP_DEFAULTS
 const read = (): Exp => { try { return Object.assign({}, EXP_DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch { return { ...EXP_DEFAULTS } } }
@@ -29,11 +33,10 @@ let cur = read()
 const subs = new Set<(v: Exp) => void>()
 export const getExp = () => cur
 export function applyExp(v = cur) {
+  /* The defaults differ from the stock CSS (22.8px gutters, 9.5px gap, 15.2px padding), so these are always applied. */
   const h = document.documentElement
-  for (const [k, a, css] of [['expTop', 'data-x-exptop', '--x-exptop'], ['gutX', 'data-x-gutx', '--x-gutx'], ['gutY', 'data-x-guty', '--x-guty'], ['tilePad', 'data-x-pad', '--x-pad']]) {
-    const on = v[k] !== EXP_DEFAULTS[k]; h.toggleAttribute(a, on); if (on) h.style.setProperty(css, v[k] + 'px'); else h.style.removeProperty(css)
-  }
-  if (v.tileGap !== EXP_DEFAULTS.tileGap) h.style.setProperty('--gap', v.tileGap + 'px'); else h.style.removeProperty('--gap')
+  for (const [k, a, css] of [['expTop', 'data-x-exptop', '--x-exptop'], ['gutX', 'data-x-gutx', '--x-gutx'], ['gutY', 'data-x-guty', '--x-guty'], ['tilePad', 'data-x-pad', '--x-pad']]) { h.setAttribute(a, ''); h.style.setProperty(css, v[k] + 'px') }
+  h.style.setProperty('--gap', v.tileGap + 'px')
 }
 export function setExp(patch: Partial<Exp> | null) {
   cur = patch === null ? { ...EXP_DEFAULTS } : Object.assign({}, cur, patch)

@@ -20,6 +20,7 @@ import { Hold, Cp, FilingTable, IdLabel, Mark, Ini, CoMark, MoreLink, Muted, Not
 import { cn } from '@/lib/utils'
 import { MapButton, MapView } from './map'
 import { ReportButton, useReport } from './report'
+import { FitList } from './fit'
 import { useExp } from '@/lib/exp'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ChangeRow, events, kpis } from './board'
@@ -117,7 +118,8 @@ export function CompanyHeader({ vm, nat }: any) {
         {/* Address line: the 24px Map button and a 24px line-height, so the button sits dead centre on the first line;
             the flag rides inline at the end of the text in its own 24px box. */}
         {vm.address.oneLine ? <div className="flex items-start gap-2 text-sm leading-6">
-          {vm.address.postcode && !mapInMenu ? <MapButton open={map} onToggle={setMap} className="shrink-0" /> : <span className="inline-flex h-6 shrink-0 items-center"><MapPin className="size-4 text-muted-foreground" /></span>}
+          {/* t434u: no pin icon any more. The Map button shows only when the Map-in-menu experiment is off. */}
+          {vm.address.postcode && !mapInMenu ? <MapButton open={map} onToggle={setMap} className="shrink-0" /> : null}
           <span className="min-w-0"><Cp v={vm.address.oneLine} />
             {natEl ? <span className="ml-2 inline-flex h-6 items-center gap-1.5 whitespace-nowrap align-top">{natEl}</span> : null}</span></div> : null}
         {vm.otherRegister ? <Muted>Also registered with the <a className="underline underline-offset-4" href={vm.otherRegister.url} target="_blank" rel="noopener">{vm.otherRegister.body}</a>.</Muted> : null}
@@ -168,18 +170,19 @@ function PersonRow({ p, vm }) {
 }
 export function People({ vm, limit = 6 }) {
   const of = vm.officers, w = vm.officerWord || { many: 'Officers' }, act = of.active
-  const more = [act.length > limit && `${act.length - limit} more current`, of.counts.resigned && `${of.counts.resigned} former`].filter(Boolean).join(' and ')
+  /* Footer wording (t434u): "View 4 more current and 5 former", "View 3 more current", "View 2 former". The count of
+     current officers still to see depends on how many rows fit in the tile (FitList), hence a function of k. */
+  const former = of.counts.resigned || 0
+  const moreText = (k) => [act.length > k && `${act.length - k} more current`, former && `${former} former`].filter(Boolean).join(' and ')
   /* Footer style is an experiment (lib/exp.ts offFoot); 'accent' is the default (was the old --primary blue). */
-  const ft = useExp().offFoot, total = of.counts.active + (of.counts.resigned || 0), href = U.officers(vm.number, 'table')
-  const desc = ft === 'header' && act.length > limit ? `Showing ${limit} of ${of.counts.active} active` + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '') : of.counts.active + ' active' + (of.counts.resigned ? ' · ' + of.counts.resigned + ' former' : '')
-  const footer = !more || ft === 'hidden' || ft === 'header' ? null
+  const ft = useExp().offFoot, total = of.counts.active + former, href = U.officers(vm.number, 'table')
+  const footer = (k) => { const more = moreText(k); return !more || ft === 'hidden' || ft === 'header' ? null
     : ft === 'button' ? <Button variant="outline" size="sm" className="w-fit" asChild><a href={href}>View all {total} {(total === 1 ? w.one || 'officer' : w.many).toLowerCase()}<ChevronRight /></a></Button>
-    : <MoreLink href={href} tone={ft}>{more} on the full list</MoreLink>
-  return <Section icon={UsersRound} title={w.many} desc={desc} action={<OpenBtn href={U.officers(vm.number, 'table')} label="Open the full officers list" />}>
+    : <MoreLink href={href} tone={ft}>View {more}</MoreLink> }
+  return <Section icon={UsersRound} title={w.many} desc={of.counts.active + ' active' + (former ? ' · ' + former + ' former' : '')} action={<OpenBtn href={href} label="Open the full officers list" />}>
     {act.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{Object.entries(of.roleCounts).map(([k, v]: any) => <span key={k}><b className="font-semibold text-foreground">{v}</b> {k.toLowerCase()}{v > 1 ? 's' : ''}</span>)}
       {of.medianAge ? <span>Median age <b className="font-semibold text-foreground">{of.medianAge}</b></span> : null}{of.nationalities[0] ? <span>{of.nationalities.slice(0, 2).map((n) => n.name).join(', ')}</span> : null}{of.verifiedCount ? <span>ID verified <b className="font-semibold text-foreground">{of.verifiedCount}/{of.active.length}</b></span> : null}</div> : null}
-    {act.length ? <div className="divide-y">{act.slice(0, limit).map((p, i) => <PersonRow key={i} p={p} vm={vm} />)}</div> : <Muted>No current {w.many.toLowerCase()}.</Muted>}
-    {footer}
+    {act.length ? <FitList items={act} n={limit} render={(p, i) => <PersonRow key={i} p={p} vm={vm} />} footer={footer} /> : <><Muted>No current {w.many.toLowerCase()}.</Muted>{footer(0)}</>}
   </Section>
 }
 
@@ -212,12 +215,11 @@ export function Charges({ vm, limit = 3 }: any) {
   const lenders = c.lenders.slice(0, 3)
   return <Section icon={Landmark} title="Charges" desc={chargesSummary(c)} action={<OpenBtn href={open} label="Open all charges" />}>
     {lenders.length ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Held by</span>{lenders.map((l) => <span key={l.name}>{l.name} <b className="font-semibold text-foreground">{l.n}</b></span>)}</div> : null}
-    <div className="divide-y">{c.items.slice(0, limit).map((x, i) => { const d = [x.description, x.secured].find((t) => t && !/^n\/?a\.?$/i.test(t.trim())); return <div key={i} className="grid gap-1 py-2.5 text-sm">
+    <FitList items={c.items} n={limit} footer={(k) => (c.total > k ? <MoreLink href={open}>View all {c.total} charge{c.total === 1 ? '' : 's'}</MoreLink> : null)} render={(x, i) => { const d = [x.description, x.secured].find((t) => t && !/^n\/?a\.?$/i.test(t.trim())); return <div key={i} className="grid gap-1 py-2.5 text-sm">
       <div className="flex justify-between gap-3"><span className="font-medium">{x.entitled.join(', ') || x.title}{x.moreEntitled ? ' and others' : ''}</span><span className={cn('shrink-0 text-xs font-semibold', x.outstanding ? 'text-foreground' : 'text-muted-foreground')}>{x.statusLabel}</span></div>
       <div className="text-xs text-muted-foreground">{x.title} · created {x.created}{x.code ? <> · <span className="font-mono">{x.code}</span></> : null}{x.satisfied ? ' · satisfied ' + x.satisfied : ''}</div>
       {x.features.length ? <div className="text-xs text-muted-foreground">{x.features.join(' · ')}</div> : null}
-      {d ? <div className="line-clamp-2 text-xs text-muted-foreground">{d}</div> : null}</div> })}</div>
-    {c.total > limit ? <MoreLink href={open}>All {c.total} charges</MoreLink> : null}
+      {d ? <div className="line-clamp-2 text-xs text-muted-foreground">{d}</div> : null}</div> }} />
   </Section>
 }
 
@@ -228,8 +230,7 @@ export function Board({ vm, n = 6 }: any) {
   const k = kpis(all)
   const open = U.officers(vm.number, 'changes')
   return <Section icon={ArrowLeftRight} title="Officer changes" desc={`${k.inPost} in post · ${ev.length} change${ev.length === 1 ? '' : 's'} on record`} action={<OpenBtn href={open} label="Open officer changes" />}>
-    {ev.length ? <ul className="divide-y">{ev.slice(0, n).map((e, i) => <ChangeRow key={i} e={e} compact />)}</ul> : <Muted>No dated appointments or resignations on record.</Muted>}
-    {ev.length > n ? <MoreLink href={open}>All {ev.length} changes</MoreLink> : null}
+    {ev.length ? <FitList items={ev} n={n} tag="ul" render={(e, i) => <ChangeRow key={i} e={e} compact />} footer={(k, t) => (t > k ? <MoreLink href={open}>View all {t} change{t === 1 ? '' : 's'}</MoreLink> : null)} /> : <Muted>No dated appointments or resignations on record.</Muted>}
   </Section>
 }
 
@@ -248,7 +249,7 @@ export function Filings({ vm }) {
   if (!f.items.length) return <Section icon={FileText} title="Filing history"><Muted>No filings on record.</Muted></Section>
   const per = 8, pages = Math.ceil(f.items.length / per), p = Math.min(pg, pages - 1)
   const pager = pages > 1 ? <span className="flex items-center gap-1"><span className="mr-1 text-xs tabular-nums text-muted-foreground">{p * per + 1}–{Math.min(f.items.length, (p + 1) * per)} of {f.items.length}</span><Button variant="outline" size="icon-xs" disabled={p === 0} onClick={() => setPg(p - 1)} aria-label="Newer filings"><ChevronLeft /></Button><Button variant="outline" size="icon-xs" disabled={p >= pages - 1} onClick={() => setPg(p + 1)} aria-label="Older filings"><ChevronRight /></Button></span> : null
-  return <Section icon={FileText} title="Filing history" desc={f.total.toLocaleString('en-GB') + ' filings'} action={<OpenBtn href={U.filings(vm.number)} label="Open the full filing history" />} footer={<div className="flex w-full flex-wrap items-center justify-between gap-2"><MoreLink href={U.filings(vm.number)}>View all filings</MoreLink>{pager}</div>}>
+  return <Section icon={FileText} title="Filing history" desc={f.total.toLocaleString('en-GB') + ' filings'} action={<OpenBtn href={U.filings(vm.number)} label="Open the full filing history" />} footer={<div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2"><span aria-hidden="true" /><MoreLink href={U.filings(vm.number)}>View all {f.total.toLocaleString('en-GB')} filing{f.total === 1 ? '' : 's'}</MoreLink><span className="justify-self-end">{pager}</span></div>}>
     <Hold k={p}><div key={p} className="z-in"><FilingTable items={f.items.slice(p * per, (p + 1) * per)} /></div></Hold>
   </Section>
 }
@@ -309,7 +310,7 @@ function SimBody({ k, vm }) {
   if (s.loading) return <div className="grid gap-2"><Note>{prog || 'Loading…'}</Note><Rows n={4} /></div>
   if (s.err) return <Muted className="text-destructive">{s.err.message || String(s.err)}</Muted>
   const d = s.data, notes = (d.notes || []).filter(Boolean).map((t) => <Note key={t}>{t}</Note>)
-  if (k === 'connected') return <div className="grid gap-2"><Note>Companies sharing a director or owner with this company (matched by Companies House ID)</Note>
+  if (k === 'connected') return <div className="grid gap-2">
     {d.rows.length ? <div className="divide-y">{d.rows.map((r) => <div className="flex items-start gap-3 py-2" key={r.number}><CoMark className="mt-0.5 size-7" name={r.name} /><div className="grid min-w-0 flex-1 gap-0.5"><div className="flex items-center justify-between gap-2"><a className="truncate text-sm font-medium hover:underline" href={U.company(r.number, r.name)}>{r.name}</a><St label={r.status} colour={r.colour} /></div><span className="text-xs text-muted-foreground">Linked through {r.links.slice(0, 3).map((l, i) => <span key={i}>{i ? '; ' : ''}{l.href ? <a className="underline-offset-4 hover:underline" href={l.href}>{l.name}</a> : l.name}, {l.role.toLowerCase()}</span>)}{r.links.length > 3 ? ` and ${r.links.length - 3} more` : ''}</span></div></div>)}</div> : null}{notes}</div>
   if (d.empty) return <div className="grid gap-2"><Muted>{d.empty}</Muted>{notes}</div>
   return <div className="grid gap-2"><SimRows items={d.items} />{notes}</div>

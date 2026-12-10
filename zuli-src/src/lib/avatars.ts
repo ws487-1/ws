@@ -4,6 +4,7 @@
    the accent tint with the building icon; full strength, normal size, circles. Users who picked their own settings in
    the Experimental section keep them (their choices are stored under 'zuli.avatars').
    Ini/CoMark (components/z/bits) read these via useAvatars() and re-render live when Settings changes them. */
+import './expmigrate'
 import { useEffect, useState } from 'react'
 const KEY = 'zuli.avatars'
 export const AV_DEFAULTS = Object.freeze({
@@ -12,7 +13,7 @@ export const AV_DEFAULTS = Object.freeze({
   initials: 'on', // on | off (icon instead)
   letters: 2, // 1 | 2
   opacity: 100, // background strength, 0–100 %
-  size: 100, // 70–150 %
+  size: 105, // 70–150 % (Will, t434u)
   shape: 'circle', // circle | rounded | square
   company: 'accent-icon', // icon | accent-icon | accent-initials | outline | mono-initials | none
 })

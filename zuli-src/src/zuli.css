@@ -39,15 +39,31 @@ html[data-logo=ink] .z-logo { filter: brightness(0); }
 html.dark[data-logo=ink] .z-logo { filter: brightness(0) invert(1); }
 
 /* Status: bold text, never a pill. */
-.st { font-weight: 600; white-space: nowrap; }
-.st.green { color: var(--ok); }
-.st.amber { color: oklch(0.555 0.163 48.998); }
-.st.red { color: var(--destructive); }
-.st.grey { color: var(--muted-foreground); }
-.dark .st.amber { color: oklch(0.828 0.189 84.429); }
+.st { font-weight: 600; white-space: nowrap; color: var(--stk, var(--muted-foreground)); }
+.st.green { --stk: var(--ok); }
+.st.amber { --stk: oklch(0.555 0.163 48.998); }
+.st.red { --stk: var(--destructive); }
+.st.grey { --stk: var(--muted-foreground); }
+.dark .st.amber { --stk: oklch(0.828 0.189 84.429); }
+/* Softer status colours (t434u, 10 Dec 2026): the new default look. Same hues, a little lighter and less saturated;
+   grey is already soft so it is left alone. 'softer' blends the soft colour a further 25% towards the page.
+   The original colours are above; the Experiments panel switches between them (class stc-original = nothing extra). */
+.st.stc-soft.green { --stk: oklch(0.54 0.112 152); }
+.st.stc-soft.amber { --stk: oklch(0.6 0.13 55); }
+.st.stc-soft.red { --stk: oklch(0.6 0.17 27); }
+.dark .st.stc-soft.green { --stk: oklch(0.78 0.15 152); }
+.dark .st.stc-soft.amber { --stk: oklch(0.8 0.14 82); }
+.dark .st.stc-soft.red { --stk: oklch(0.72 0.14 24); }
+.st.stc-softer.green { --stk: color-mix(in oklab, oklch(0.54 0.112 152) 75%, var(--background)); }
+.st.stc-softer.amber { --stk: color-mix(in oklab, oklch(0.6 0.13 55) 75%, var(--background)); }
+.st.stc-softer.red { --stk: color-mix(in oklab, oklch(0.6 0.17 27) 75%, var(--background)); }
+.dark .st.stc-softer.green { --stk: color-mix(in oklab, oklch(0.78 0.15 152) 75%, var(--background)); }
+.dark .st.stc-softer.amber { --stk: color-mix(in oklab, oklch(0.8 0.14 82) 75%, var(--background)); }
+.dark .st.stc-softer.red { --stk: color-mix(in oklab, oklch(0.72 0.14 24) 75%, var(--background)); }
 
 /* Initials (shadcn Avatar fallback): neutral greys or six shades of the primary colour. */
-[data-slot=avatar-fallback].ini { font-weight: 600; font-size: .7rem; letter-spacing: .02em; }
+/* font-size is inherited from the avatar, which sets 35% of its own size (sizeStyle in bits.tsx), so initials scale with it. */
+[data-slot=avatar-fallback].ini { font-weight: 600; font-size: inherit; letter-spacing: .02em; }
 html[data-initials=neutral] .ini { background: var(--muted); color: var(--foreground); }
 html[data-initials=primary] .ini { color: var(--primary); }
 html[data-initials=primary] .ini.b1 { background: color-mix(in oklab, var(--primary) 8%, var(--background)); }
@@ -202,8 +218,8 @@ html[data-t-toaststyle=minimal] [data-sonner-toast] { box-shadow: none !importan
 .z-map-dot.pulse { animation: z-pulse 1.8s ease-out infinite; }
 @keyframes z-pulse { 0% { box-shadow: 0 0 0 0 rgb(36 80 145 / .5), 0 1px 5px rgb(0 0 0 / .4); } 100% { box-shadow: 0 0 0 16px rgb(36 80 145 / 0), 0 1px 5px rgb(0 0 0 / .4); } }
 
-/* ---- Experiments panel (t433u, lib/exp.ts). Nothing here applies until a control is moved off its default. ---- */
-/* Status formats ("bold" = live: semibold coloured text). Same rules for every status colour. */
+/* ---- Experiments panel (t433u, lib/exp.ts). The values in lib/exp.ts are the defaults. ---- */
+/* Status formats ("bold" = the original semibold coloured text, "bolder" = the default). Same rules for every status colour. */
 .st.st-plain { font-weight: 500; }
 .st.st-black { font-weight: 600; color: var(--foreground); }
 .st.st-caps { font-weight: 600; color: var(--foreground); font-variant-caps: all-small-caps; letter-spacing: .04em; font-size: 1.08em; }
@@ -211,13 +227,16 @@ html[data-t-toaststyle=minimal] [data-sonner-toast] { box-shadow: none !importan
 .st.st-accent.green { color: var(--z-accent); }
 .st.st-dot { font-weight: 500; color: var(--foreground); display: inline-flex; align-items: center; gap: .4em; }
 .st.st-dot .st-dot { width: .5em; height: .5em; border-radius: 50%; flex: none; }
-.st.st-dot.green .st-dot { background: var(--ok); }
-.st.st-dot.amber .st-dot { background: oklch(0.555 0.163 48.998); }
-.dark .st.st-dot.amber .st-dot { background: oklch(0.828 0.189 84.429); }
-.st.st-dot.red .st-dot { background: var(--destructive); }
-.st.st-dot.grey .st-dot { background: var(--muted-foreground); }
+.st.st-dot .st-dot { background: var(--stk, var(--muted-foreground)); }
 .st.st-label { font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: .75em; }
 .st.st-bolder { font-weight: 700; }
+/* Weight, size and case tweaks (after the formats so they win). */
+.st.st-w500 { font-weight: 500; } .st.st-w600 { font-weight: 600; } .st.st-w700 { font-weight: 700; } .st.st-w800 { font-weight: 800; }
+.st.st-sz-sm { font-size: .9em; } .st.st-sz-lg { font-size: 1.12em; }
+.st.st-case-upper { text-transform: uppercase; letter-spacing: .06em; font-size: .88em; }
+.st.st-case-small { font-variant-caps: all-small-caps; letter-spacing: .04em; font-size: 1.08em; }
+.st.st-case-upper.st-sz-sm { font-size: .8em; } .st.st-case-upper.st-sz-lg { font-size: 1em; }
+.st.st-case-small.st-sz-sm { font-size: .97em; } .st.st-case-small.st-sz-lg { font-size: 1.22em; }
 /* Dimensions */
 @media (min-width: 768px) {
   html[data-x-gutx] .z-main-pad { padding-left: var(--x-gutx); padding-right: var(--x-gutx); }

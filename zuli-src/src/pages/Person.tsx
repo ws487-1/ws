@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Cp, ErrorCard, Hold, Muted, Note, ProfileCtx, ProfileSkeleton, Rows, Section, St, Stat, CoMark } from '@/components/z/bits'
-import { Dl, History, PersonHeader } from '@/components/z/tiles'
+import { Dl, PersonHeader } from '@/components/z/tiles'
 import { N } from '@/lib/legacy'
 import { companyNames, disqForPerson, loadDisq, loadPerson, memo, peek } from '@/lib/data'
 import { flagFor, flagSrc } from '@/lib/flags'
@@ -95,12 +95,11 @@ function Officer({ route, ids, pscId }) {
       <div className="s4"><Stat style={tw.stat} icon={Hourglass} label="Longest role" value={vm.longest ? vm.longest.years + (vm.longest.years === 1 ? ' year' : ' years') : '—'} sub={vm.longest ? vm.longest.company : 'No complete dates'} /></div>
       <div className="s4"><Stat style={tw.stat} icon={Timer} label="Average tenure" value={reliableAvg ? vm.averageYears + (vm.averageYears === 1 ? ' year' : ' years') : '—'} sub={reliableAvg ? 'Across ' + vm.tenureBase + ' appointments' : vm.loaded < vm.total ? 'Not shown: not all appointments loaded' : vm.tenureBase < 2 ? 'Not shown: needs two or more dated roles' : 'Not shown: dates incomplete'} /></div>
       {dq ? <div className="s12"><DisqCard d={dq} /></div> : null}
-      <div className="s4"><Section icon={UserRound} title="Details" desc="From Companies House records"><Dl rows={[['Date of birth', vm.born], ['Age', ageText(vm.dob)], ['Nationality', withFlags(vm.nationalities, tw.personFlags === 'both' || tw.personFlags === 'overview')], ['Country of residence', withFlags(vm.residences, tw.personFlags !== 'off')],
+      <div className="s4"><Section icon={UserRound} title="Details"><Dl rows={[['Date of birth', vm.born], ['Age', ageText(vm.dob)], ['Nationality', withFlags(vm.nationalities, tw.personFlags === 'both' || tw.personFlags === 'overview')], ['Country of residence', withFlags(vm.residences, tw.personFlags !== 'off')],
         ['First appointed', firstAp ? <Cp v={N.fmtDate(firstAp)} /> : ''], ['Last resigned', lastRes ? <Cp v={N.fmtDate(lastRes)} /> : ''],
         ['Correspondence address(es)', vm.addresses.length ? vm.addresses.map((a, i) => <div key={i}><Cp v={a} /> <a className="ml-1 inline-flex items-center gap-0.5 text-xs whitespace-nowrap text-muted-foreground underline-offset-4 hover:underline" target="_blank" rel="noopener" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a)}>Open in Maps<ExternalLink className="size-3" /></a></div>) : ''], ['Former names', vm.formerNames.join(', ')],
         ['Director ID', apIds.map((id) => <div key={id} className="font-mono text-xs [word-break:break-all]"><Cp v={id} /></div>)]]} /></Section></div>
       <div className="s8"><Appointments vm={vm} /></div>
-      <div className="s12"><History items={vm.items} o={{ kind: 'person', complete, loaded: vm.loaded, total: vm.total }} /></div>
       {pnv ? <div className="s12"><Controls pn={pnv} names={names} /></div> : null}
     </div></div></ProfileCtx.Provider>
 }
