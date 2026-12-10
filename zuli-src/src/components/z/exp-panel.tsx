@@ -4,13 +4,13 @@
    Drag it by the title bar; position is remembered. Every change applies at once and is saved in this browser only
    (lib/exp.ts 'zuli.exp', profile pictures in lib/avatars.ts 'zuli.avatars'). Replaces Settings → Experimental. */
 import { useEffect, useRef, useState } from 'react'
-import { FlaskConical, GripHorizontal, RotateCcw, X } from 'lucide-react'
+import { Check, Copy, FlaskConical, GripHorizontal, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useAvatars, setAvatars, isDefault } from '@/lib/avatars'
+import { useAvatars, setAvatars, isDefault, AV_DEFAULTS } from '@/lib/avatars'
 import { useExp, setExp, expIsDefault, EXP_DEFAULTS, setExpPanel, useExpPanel } from '@/lib/exp'
 import { Ini, CoMark, St } from './bits'
 import { note } from '@/lib/toast'
@@ -39,14 +39,41 @@ function Group({ title, children, onReset = null, dirty = false }) {
 }
 const px = (v, d) => v + 'px' + (v === d ? ' (default)' : '')
 
+/* Everything the panel stores, as compact readable JSON with a version marker, so it can be pasted back and made the
+   defaults. Only the experiment stores are included ('zuli.exp', 'zuli.avatars'); never the API key or saved data. */
+export function settingsJson(x, av) {
+  const pick = (v, d) => Object.fromEntries(Object.keys(d).map((k) => [k, v[k]]))
+  const o = {
+    zuliExperiments: 1,
+    profilePictures: pick(av, AV_DEFAULTS),
+    dimensions: { expTop: x.expTop, gutX: x.gutX, gutY: x.gutY, tileGap: x.tileGap, tilePad: x.tilePad },
+    companyStatus: { stFormat: x.stFormat, stPos: x.stPos, stLists: x.stLists },
+    officersFooter: x.offFoot,
+    overviewButtons: { actions: x.actions, mapInMenu: x.mapInMenu },
+  }
+  /* Pretty-printed, but each group of plain values sits on one line. */
+  return JSON.stringify(o, null, 2).replace(/\{[^{}]*\}/g, (m) => m.replace(/\s*\n\s*/g, ' ').replace(/\{ /, '{ ').replace(/ \}/, ' }'))
+}
 function readPos() { try { const p = JSON.parse(localStorage.getItem(POS) || 'null'); if (p && isFinite(p.x) && isFinite(p.y)) return p } catch { /* */ } return null }
-const clamp = (p) => ({ x: Math.max(8, Math.min(window.innerWidth - 328, p.x)), y: Math.max(8, Math.min(window.innerHeight - 80, p.y)) })
+/* Keep the whole panel inside the viewport: it used to allow
+   dragging down until only the title bar showed (y up to innerHeight - 80). The panel now uses the space down to the bottom
+   of the window and always keeps at least 560px of height (or the window height on small windows). */
+const clamp = (p) => ({ x: Math.max(8, Math.min(window.innerWidth - 328, p.x)), y: Math.max(8, Math.min(window.innerHeight - 8 - Math.min(560, window.innerHeight - 16), p.y)) })
 
 export function ExpPanel() {
   const open = useExpPanel()
   const x = useExp(), av = useAvatars()
   const [pos, setPos] = useState(() => readPos())
   const drag = useRef(null)
+  const [copied, setCopied] = useState(false), [fallback, setFallback] = useState<string | null>(null)
+  const ta = useRef<HTMLTextAreaElement>(null)
+  const copy = async () => {
+    const text = settingsJson(x, av)
+    let ok = false
+    try { await navigator.clipboard.writeText(text); ok = true } catch { ok = false }
+    if (ok) { setFallback(null); setCopied(true); setTimeout(() => setCopied(false), 1800); return }
+    setFallback(text); setTimeout(() => { ta.current?.focus(); ta.current?.select() }, 0)
+  }
   useEffect(() => { if (!open) return; const k = (e) => { if (e.key === 'Escape' && document.activeElement && document.activeElement.closest('.z-exp-panel')) setExpPanel(false) }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [open])
   useEffect(() => { const r = () => setPos((p) => (p ? clamp(p) : p)); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r) }, [])
   if (!open) return null
@@ -62,12 +89,12 @@ export function ExpPanel() {
   const resetDims = () => setExp({ expTop: EXP_DEFAULTS.expTop, gutX: EXP_DEFAULTS.gutX, gutY: EXP_DEFAULTS.gutY, tileGap: EXP_DEFAULTS.tileGap, tilePad: EXP_DEFAULTS.tilePad })
   const menuish = ['menu', 'split', 'more'].includes(x.actions)
   const all = expIsDefault(x) && isDefault(av)
-  return <div role="dialog" aria-label="Experiments" className="z-exp-panel [&_[data-slot=slider-range]]:bg-(--z-accent) [&_[data-slot=slider-thumb]]:border-(--z-accent) rounded-md border bg-popover text-popover-foreground shadow-lg" style={{ left: p.x, top: p.y }}>
+  return <div role="dialog" aria-label="Experiments" className="z-exp-panel [&_[data-slot=slider-range]]:bg-(--z-accent) [&_[data-slot=slider-thumb]]:border-(--z-accent) rounded-md border bg-popover text-popover-foreground shadow-lg" style={{ left: p.x, top: p.y, maxHeight: 'calc(100vh - ' + (p.y + 8) + 'px)' }}>
     <div className="flex cursor-grab items-center gap-2 border-b px-3 py-2 select-none active:cursor-grabbing" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <FlaskConical className="size-4 text-muted-foreground" /><span className="text-sm font-medium">Experiments</span><GripHorizontal className="size-4 text-muted-foreground/60" aria-hidden="true" />
       <span className="flex-1" /><Button variant="ghost" size="icon-sm" className="size-7" aria-label="Close experiments" onClick={() => setExpPanel(false)}><X /></Button>
     </div>
-    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+    <div className="z-exp-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
       <Group title="Profile pictures" onReset={() => setAvatars(null)} dirty={!isDefault(av)}>
         <div className="flex flex-wrap items-center gap-2">{['Nikolay Storonskiy', 'Vladyslav Yatsenko', 'Martin Gilbert', 'Caroline Britton'].map((n) => <Ini key={n} name={n} />)}<span className="mx-0.5 h-5 w-px bg-border" />{['Revolut Ltd', 'Tesco PLC', 'Monzo Bank Limited'].map((n) => <CoMark key={n} name={n} />)}</div>
         <Row label="People colours"><Sel value={av.colour} opts={COLOURS} onChange={(v) => setAvatars({ colour: v })} label="People colours" /></Row>
@@ -79,6 +106,11 @@ export function ExpPanel() {
         <Row label="Background opacity" value={av.opacity + '%'}><Sl label="Background opacity" min={0} max={100} step={5} value={av.opacity} onChange={(v) => setAvatars({ opacity: v })} /></Row>
         <Row label="Size" value={av.size + '%'}><Sl label="Size" min={70} max={150} step={5} value={av.size} onChange={(v) => setAvatars({ size: v })} /></Row>
         <Row label="Shape"><Seg value={av.shape} opts={[['circle', 'Circle'], ['rounded', 'Rounded'], ['square', 'Square']]} onChange={(v) => setAvatars({ shape: v })} label="Shape" /></Row>
+      </Group>
+      <Group title="Overview buttons" onReset={() => setExp({ actions: EXP_DEFAULTS.actions, mapInMenu: EXP_DEFAULTS.mapInMenu })} dirty={x.actions !== EXP_DEFAULTS.actions || x.mapInMenu !== EXP_DEFAULTS.mapInMenu}>
+        <Row label="Save, Alerts, Download report"><Sel value={x.actions} opts={ACTIONS} onChange={set('actions')} label="Action buttons" /></Row>
+        <Row label="Map button"><Seg value={x.mapInMenu} opts={[['off', 'Next to address'], ['on', 'In the menu']]} onChange={set('mapInMenu')} label="Map button" /></Row>
+        {x.mapInMenu === 'on' && !menuish ? <p className="text-[11px] text-muted-foreground">Only moves with the Actions dropdown, split button or “…” menu.</p> : null}
       </Group>
       <Group title="Dimensions" onReset={resetDims} dirty={dimsDirty}>
         <Row label="Expanded tile top gap" value={px(x.expTop, EXP_DEFAULTS.expTop)}><Sl label="Expanded tile top gap" min={0} max={48} value={x.expTop} onChange={set('expTop')} /></Row>
@@ -97,13 +129,10 @@ export function ExpPanel() {
       <Group title="Officers tile footer" onReset={() => setExp({ offFoot: EXP_DEFAULTS.offFoot })} dirty={x.offFoot !== EXP_DEFAULTS.offFoot}>
         <Row label="“4 more current and 5 former on the full list”"><Sel value={x.offFoot} opts={FOOT} onChange={set('offFoot')} label="Officers footer" /></Row>
       </Group>
-      <Group title="Overview actions" onReset={() => setExp({ actions: EXP_DEFAULTS.actions, mapInMenu: EXP_DEFAULTS.mapInMenu })} dirty={x.actions !== EXP_DEFAULTS.actions || x.mapInMenu !== EXP_DEFAULTS.mapInMenu}>
-        <Row label="Save, Alerts, Download report"><Sel value={x.actions} opts={ACTIONS} onChange={set('actions')} label="Action buttons" /></Row>
-        <Row label="Map button"><Seg value={x.mapInMenu} opts={[['off', 'Next to address'], ['on', 'In the menu']]} onChange={set('mapInMenu')} label="Map button" /></Row>
-        {x.mapInMenu === 'on' && !menuish ? <p className="text-[11px] text-muted-foreground">Only moves with the Actions dropdown, split button or “…” menu.</p> : null}
-      </Group>
     </div>
-    <div className="flex items-center justify-between gap-2 border-t px-3 py-2"><span className="text-[11px] text-muted-foreground">This browser only</span>
+    {fallback != null ? <div className="grid gap-1.5 border-t px-3 py-2"><span className="text-[11px] text-muted-foreground">Copying was blocked by the browser. The settings are selected below; press Cmd/Ctrl+C.</span>
+      <textarea ref={ta} readOnly value={fallback} rows={5} className="w-full resize-none rounded-md border bg-muted/40 p-2 font-mono text-[11px]" onFocus={(e) => e.currentTarget.select()} /></div> : null}
+    <div className="flex items-center justify-between gap-2 border-t px-3 py-2"><Button variant="outline" size="sm" onClick={copy} aria-live="polite">{copied ? <Check /> : <Copy />}{copied ? 'Copied' : 'Copy settings'}</Button>
       <Button variant="outline" size="sm" disabled={all} onClick={() => { setExp(null); setAvatars(null); note('Experiments reset to default') }}><RotateCcw />Reset all to default</Button></div>
   </div>
 }
