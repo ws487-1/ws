@@ -109,8 +109,8 @@ export function CompanyHeader({ vm, nat }: any) {
   /* Reserve the flag's width while the nation lookup runs so nothing shifts when it arrives. */
   const natEl = nat ? <Nation n={nat} /> : vm.address.postcode ? <span className="inline-block h-4 w-6" aria-hidden="true" /> : null
   return <Card><CardContent className="grid gap-4">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="grid min-w-0 gap-2">
+    <div className="flex flex-row items-start justify-between gap-4">
+      <div className="grid min-w-0 flex-1 gap-2">
         {x.stPos === 'above' ? <div className="flex flex-wrap items-center gap-3 text-sm">{status}</div> : null}
         {x.stPos === 'after' ? <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1><span className="flex items-baseline gap-3 text-sm">{status}</span></div>
           : <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1>}
@@ -134,8 +134,8 @@ export function CompanyHeader({ vm, nat }: any) {
 }
 
 export function PersonHeader({ name, meta, extra, entry, corporate }) {
-  return <Card><CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-    <div className="flex min-w-0 items-start gap-4"><Mark kind={corporate ? 'company' : 'person'} name={name} className="size-12 text-base [&_svg]:size-5" />
+  return <Card><CardContent className="flex flex-row items-start justify-between gap-4">
+    <div className="flex min-w-0 flex-1 items-start gap-4"><Mark kind={corporate ? 'company' : 'person'} name={name} className="size-12 text-base [&_svg]:size-5" />
       <div className="grid min-w-0 gap-1.5">{extra ? <div className="text-sm">{extra}</div> : null}<h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={name} /></h1>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine(meta)}</div></div></div>
     <SaveBtns entry={entry} /></CardContent></Card>
