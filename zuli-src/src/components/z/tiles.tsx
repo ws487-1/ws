@@ -109,22 +109,29 @@ export function CompanyHeader({ vm, nat }: any) {
   /* Reserve the flag's width while the nation lookup runs so nothing shifts when it arrives. */
   const natEl = nat ? <Nation n={nat} /> : vm.address.postcode ? <span className="inline-block h-4 w-6" aria-hidden="true" /> : null
   return <Card><CardContent className="grid gap-4">
-    <div className="flex flex-row items-start justify-between gap-4">
-      <div className="grid min-w-0 flex-1 gap-2">
+    {/* Mobile (< sm): the metadata line and address span the full card width under the top row (status + name | Save),
+        and the incorporation date with its dot is hidden there (Will, 13 Dec 2026). From sm up the grid reproduces the
+        previous flex row exactly: text column, gap-4, buttons. */}
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
+      <div className="grid min-w-0 gap-2">
         {x.stPos === 'above' ? <div className="flex flex-wrap items-center gap-3 text-sm">{status}</div> : null}
         {x.stPos === 'after' ? <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1><span className="flex items-baseline gap-3 text-sm">{status}</span></div>
           : <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl"><Cp v={vm.name} /></h1>}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">{metaLine([x.stPos === 'meta' ? <span key="s" className="inline-flex gap-2">{status}</span> : null, <Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>, vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>, vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>])}</div>
+      </div>
+      <div className="col-start-2 row-start-1"><SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} report={vm.number} map={vm.address.postcode ? { open: map, onToggle: setMap } : null} /></div>
+        <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground sm:col-start-1 sm:col-span-1">{(() => { const items = [x.stPos === 'meta' ? <span key="s" className="inline-flex gap-2">{status}</span> : null, <Cp key="t" v={vm.type.label} />, vm.type.subtype, vm.number && <>No. <Cp v={vm.number} /></>].filter(Boolean); const inc = vm.createdText && <>Incorporated <Cp v={vm.createdText} /></>; const rest = [vm.ceasedText && <>Ceased <Cp v={vm.ceasedText} /></>].filter(Boolean)
+          const out = items.map((m, i) => i ? <span key={i} className="inline-flex items-center gap-x-2 sm:contents"><Dot /><span>{m}</span></span> : <span key={i}>{m}</span>) /* each · stays with the item after it when the line wraps */
+          if (inc) out.push(<span key="inc" className="hidden items-center gap-x-2 sm:inline-flex">{items.length ? <Dot /> : null}<span>{inc}</span></span>)
+          rest.forEach((r, i) => { if (items.length || inc) out.push(<Dot key={'rd' + i} />); out.push(<span key={'r' + i}>{r}</span>) })
+          return out })()}</div>
         {/* Address line: the 24px Map button and a 24px line-height, so the button sits dead centre on the first line;
             the flag rides inline at the end of the text in its own 24px box. */}
-        {vm.address.oneLine ? <div className="flex items-start gap-2 text-sm leading-6">
+        {vm.address.oneLine ? <div className="col-span-2 flex items-start gap-2 text-sm leading-6 sm:col-start-1 sm:col-span-1">
           {/* t434u: no pin icon any more. The Map button shows only when the Map-in-menu experiment is off. */}
           {vm.address.postcode && !mapInMenu ? <MapButton open={map} onToggle={setMap} className="shrink-0" /> : null}
           <span className="min-w-0"><Cp v={vm.address.oneLine} />
             {natEl ? <span className="ml-2 inline-flex h-6 items-center gap-1.5 whitespace-nowrap align-top">{natEl}</span> : null}</span></div> : null}
-        {vm.otherRegister ? <Muted>Also registered with the <a className="underline underline-offset-4" href={vm.otherRegister.url} target="_blank" rel="noopener">{vm.otherRegister.body}</a>.</Muted> : null}
-      </div>
-      <SaveBtns entry={{ kind: 'company', number: vm.number, name: vm.name, status: vm.status.label, st: vm.status.code, colour: vm.status.colour, town: vm.address.town || '' }} report={vm.number} map={vm.address.postcode ? { open: map, onToggle: setMap } : null} />
+        {vm.otherRegister ? <div className="col-span-2 sm:col-start-1 sm:col-span-1"><Muted>Also registered with the <a className="underline underline-offset-4" href={vm.otherRegister.url} target="_blank" rel="noopener">{vm.otherRegister.body}</a>.</Muted></div> : null}
     </div>
     {map ? <div className="z-in"><MapView address={vm.address.oneLine} /></div> : null}
     {vm.sic.length ? <div className="flex flex-wrap gap-2">{vm.sic.map((s) => <Tooltip key={s.code}><TooltipTrigger asChild><Button variant="outline" size="sm" className="h-auto min-h-8 max-w-full justify-start py-1 text-left whitespace-normal" asChild><a href={sicHref(s.code, vm)}><span className="font-mono text-xs text-muted-foreground">{s.code}</span><span>{s.desc}</span></a></Button></TooltipTrigger><TooltipContent>Find active companies with SIC {s.code}</TooltipContent></Tooltip>)}</div> : null}
