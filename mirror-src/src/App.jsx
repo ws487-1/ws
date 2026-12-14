@@ -9,6 +9,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import MenuHome from './screens/MenuHome.jsx'
 import Browse from './screens/Browse.jsx'
 import Placeholder from './screens/Placeholder.jsx'
+import Settings from './screens/Settings.jsx'
+import { installKeySounds } from './sound.js'
 import Details from './screens/Details.jsx'
 import SourcePicker from './screens/SourcePicker.jsx'
 import PlayerOverlay from './screens/PlayerOverlay.jsx'
@@ -92,6 +94,7 @@ export default function App() {
   const flyRef = useRef(fly)
   flyRef.current = fly
   useFullscreenKey()
+  useEffect(installKeySounds, [])
 
   // Element -> canvas coordinates (independent of the window scale).
   const rectOf = (el) => {
@@ -152,7 +155,7 @@ export default function App() {
             <div key={e.uid} className={'layer' + (visible ? '' : ' hidden')} style={{ zIndex: 10 + i * 10 }}>
               {e.name === 'menu' && <MenuHome {...p} />}
               {e.name === 'browse' && <Browse {...p} />}
-              {e.name === 'placeholder' && <Placeholder {...p} />}
+              {e.name === 'placeholder' && (e.title === 'Settings' ? <Settings {...p} /> : <Placeholder {...p} />)}
               {e.name === 'details' && <Details {...p} />}
               {e.name === 'sources' && <SourcePicker {...p} />}
               {e.name === 'player' && <PlayerOverlay {...p} />}

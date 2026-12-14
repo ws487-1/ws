@@ -99,3 +99,19 @@ Details has phases: `opening` (backdrop hidden, content hidden), `open`, `closin
 - Episodes: Down from the buttons goes to Cast & details. Episodes opens only with OK on the Episodes button. On the Episodes page Up at the first and Down at the last episode do nothing; Backspace returns to the overview.
 - Hints: navigation hints removed everywhere; only "F Fullscreen" remains on Home.
 - Fixed: the "Movies / Trending this week" label no longer shows for Search and Settings on Home.
+
+## Round 5, phase 2: sounds
+UI sounds through the Web Audio API (`src/sound.js`). Files are fetched at load and decoded on the first key press, so playback is immediate (a first key that arrives while decoding still plays, if ready within 400ms).
+- nav: every arrow key. Throttled to one per 55ms, pitch varied ±4% at random.
+- select: Enter. back: Backspace. type: search keyboard (phase 3). greet: greeting (phase 3). error: reserved for list edges.
+- Settings (Home > Settings): Sounds On/Off (default On), Volume (default 50%), Sound set (Deep default, Glass, Pulse), and "Try the sound sets" which opens `/mirror/sounds.html`. Settings are stored in localStorage (`mirror.settings`).
+- Audition page `/mirror/sounds.html`: Up/Down picks a set, arrows play nav, Enter select, Backspace back, letter keys type; click any event. "Use this set" makes it the app's set.
+
+Sources and licences (all CC0 1.0, no attribution required; credited anyway):
+- Kenney "Interface Sounds" (CC0), https://kenney.nl/assets/interface-sounds, via https://github.com/Calinou/kenney-interface-sounds
+- Kenney "UI Audio" (CC0), https://kenney.nl/assets/ui-audio, via https://github.com/Calinou/kenney-ui-audio
+- Sonniss GDC bundles were considered but not used: their licence allows use inside a finished project but not redistributing the sounds as files, and a public static site serves the files directly.
+Processing (ffmpeg, script kept at /workspace/mirror/sounds-src/process.py): trim silence, pitch down 10-40% for depth, low-pass 1-2.6 kHz, fades, loudness-normalised, nav/type lowered further. Shipped as .ogg (Vorbis) with .mp3 fallback, 2-7 KB each, in `public/sounds/<set>/`.
+- Deep (default): nav bong_001, select maximize_008, back minimize_008, type rollover6 (UI Audio), greet maximize_006, error error_005.
+- Glass: nav rollover6, select question_004, back minimize_006, type drop_003, greet question_004, error error_006.
+- Pulse: nav drop_003, select confirmation_001, back select_006, type bong_001, greet confirmation_001, error error_008.

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Mirror sound sets</title>
+<style>
+  @font-face { font-family: 'DM Sans Variable'; }
+  html, body { margin: 0; height: 100%; background: #000; color: #efefef; font-family: 'DM Sans', system-ui, sans-serif; font-weight: 300; }
+  main { max-width: 1100px; margin: 0 auto; padding: 70px 60px; }
+  h1 { font-weight: 300; font-size: 56px; margin: 0 0 10px; }
+  p { color: rgba(239,239,239,.6); font-size: 22px; margin: 0 0 40px; }
+  .set { border-top: 1px solid rgba(255,255,255,.12); padding: 26px 0; display: grid; grid-template-columns: 300px 1fr; gap: 30px; opacity: .5; transition: opacity .25s; }
+  .set.on { opacity: 1; }
+  .set h2 { font-weight: 400; font-size: 34px; margin: 0; }
+  .set .sub { font-size: 19px; color: rgba(239,239,239,.5); margin-top: 6px; }
+  .evs { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .ev { font-size: 21px; padding: 10px 20px; border-radius: 4px; background: rgba(255,255,255,.06); cursor: pointer; }
+  .ev.hit { background: #fff; color: #000; }
+  .use { margin-left: auto; font-size: 20px; color: rgba(239,239,239,.6); cursor: pointer; }
+  .set.default .use { color: #fff; }
+  .back { display: inline-block; margin-top: 30px; font-size: 22px; color: rgba(239,239,239,.6); text-decoration: none; }
+  .keys { margin-top: 14px; font-size: 20px; color: rgba(239,239,239,.45); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sound sets</h1>
+
+  <div id="sets"></div>
+  <a class="back" href="./">Back to Mirror</a>
+  <div class="keys" id="status"></div>
+</main>
+<script>
+const SETS = [
+  { id: 'deep', name: 'A · Deep', sub: 'Default. Low soft bong to move, low swell to select, falling tone to go back.' },
+  { id: 'glass', name: 'B · Glass', sub: 'Airier low rollover to move, two-note question tone to select, longer fall back.' },
+  { id: 'pulse', name: 'C · Pulse', sub: 'Very short muted pulses, minimal and dry.' },
+]
+const EVENTS = ['nav', 'select', 'back', 'type', 'greet', 'error']
+const ctx = new (window.AudioContext || window.webkitAudioContext)()
+const bufs = {}
+let cur = 0
+const saved = () => { try { return JSON.parse(localStorage.getItem('mirror.settings') || '{}') } catch { return {} } }
+async function load() {
+  await Promise.all(SETS.flatMap((s) => EVENTS.map(async (e) => {
+    for (const ext of ['ogg', 'mp3']) {
+      try { const r = await fetch('sounds/' + s.id + '/' + e + '.' + ext); if (!r.ok) continue; bufs[s.id + '/' + e] = await ctx.decodeAudioData(await r.arrayBuffer()); break } catch {}
+    }
+  })))
+  render()
+}
+function play(set, e) {
+  if (ctx.state === 'suspended') ctx.resume()
+  const b = bufs[set + '/' + e]; if (!b) return
+  const src = ctx.createBufferSource(); src.buffer = b
+  const g = ctx.createGain(); g.gain.value = 0.8
+  if (e === 'nav' || e === 'type') src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.08
+  src.connect(g).connect(ctx.destination); src.start()
+  const el = document.querySelector('[data-set="' + set + '"][data-ev="' + e + '"]')
+  if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 160) }
+}
+function useSet(id) {
+  const s = saved(); s.soundSet = id
+  localStorage.setItem('mirror.settings', JSON.stringify(s))
+  render()
+}
+function render() {
+  const chosen = saved().soundSet || 'deep'
+  document.getElementById('sets').innerHTML = SETS.map((s, i) => '<div class="set' + (i === cur ? ' on' : '') + (chosen === s.id ? ' default' : '') + '"><div><h2>' + s.name + '</h2><div class="sub">' + s.sub + '</div></div><div class="evs">' +
+    EVENTS.map((e) => '<span class="ev" data-set="' + s.id + '" data-ev="' + e + '">' + e + '</span>').join('') +
+    '<span class="use" data-use="' + s.id + '">' + (chosen === s.id ? 'In use' : 'Use this set') + '</span></div></div>').join('')
+  document.getElementById('status').textContent = 'Set used by the app: ' + (SETS.find((s) => s.id === chosen) || SETS[0]).name
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target
+  if (t.dataset.ev) play(t.dataset.set, t.dataset.ev)
+  if (t.dataset.use) useSet(t.dataset.use)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { cur = Math.min(SETS.length - 1, cur + 1); render(); play(SETS[cur].id, 'nav') }
+  else if (e.key === 'ArrowUp') { cur = Math.max(0, cur - 1); render(); play(SETS[cur].id, 'nav') }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') play(SETS[cur].id, 'nav')
+  else if (e.key === 'Enter') play(SETS[cur].id, 'select')
+  else if (e.key === 'Backspace') { e.preventDefault(); play(SETS[cur].id, 'back') }
+  else if (e.key === 't') play(SETS[cur].id, 'type')
+  else if (e.key === 'g') play(SETS[cur].id, 'greet')
+  else if (e.key.length === 1) play(SETS[cur].id, 'type')
+})
+render()
+load()
+</script>
+</body>
+</html>

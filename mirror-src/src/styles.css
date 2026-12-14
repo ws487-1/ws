@@ -282,3 +282,16 @@ img.fade.fast { transition-duration: .12s; }
 .details.ph-open .hero > *:nth-child(6) { animation-delay: 210ms; }
 .details.ph-open .pagebar { animation: riseIn .28s var(--ease) 200ms both; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Settings ---------- */
+.set-head { position: absolute; left: 96px; top: 140px; }
+.set-head h2 { font-size: 56px; font-weight: 300; margin-top: 12px; }
+.set-list { position: absolute; left: 760px; top: 150px; width: 1000px; display: flex; flex-direction: column; gap: 8px; }
+.set-row { height: 92px; padding: 0 36px; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; color: var(--ink60); transition: background .2s ease, color .2s ease; }
+.set-row.on { background: rgba(255,255,255,.08); color: #fff; }
+.set-label { font-size: 30px; font-weight: 300; }
+.set-row.on .set-label { font-weight: 400; }
+.set-value { font-size: 26px; display: flex; align-items: center; gap: 22px; }
+.set-bar { display: inline-block; width: 220px; height: 4px; background: var(--ink20); border-radius: 2px; position: relative; }
+.set-bar span { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; border-radius: 2px; }
+.set-credits { position: absolute; left: 96px; bottom: 54px; font-size: 20px; color: var(--ink45); }
