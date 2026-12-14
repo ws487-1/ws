@@ -15,6 +15,7 @@ export function useRemote(active, handler) {
     const on = (e) => {
       const k = KEYS[e.key]
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.repeat && (k === 'ok' || k === 'back')) return
       e.preventDefault()
       ref.current(k)
     }

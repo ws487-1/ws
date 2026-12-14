@@ -22,8 +22,9 @@ export default function Browse({ section, active, nav, start }) {
   const [placed, setPlaced] = useState(!start)
   const card = useRef(null)
   const pending = useRef(new Set())
+  const [, setFailed] = useState(0)
 
-  const rows = defs.map((d, i) => ({ ...d, label: LABEL[section], ...(savedMode ? { items: lib.saved.filter((x) => x.poster) } : data[i] || { items: null }) }))
+  const rows = defs.map((d, i) => ({ ...d, label: LABEL[section], ...(savedMode ? { items: lib.saved } : data[i] || { items: null }) }))
 
   const loadRow = (i, page = 1) => {
     if (savedMode || i < 0 || i >= defs.length) return
@@ -37,8 +38,21 @@ export default function Browse({ section, active, nav, start }) {
         const items = page === 1 ? p.items : [...prev, ...p.items.filter((x) => !seen.has(x.type + x.id))]
         return { ...m, [i]: { items, page: p.page, totalPages: p.totalPages } }
       }))
-      .catch(() => { pending.current.delete(key); if (page === 1) setData((m) => ({ ...m, [i]: m[i] || { items: [], page: 1, totalPages: 1 } })) })
+      .catch(() => { pending.current.delete(key); if (page === 1) { setData((m) => ({ ...m, [i]: m[i] || { items: [], page: 1, totalPages: 1, failed: true } })); setFailed((n) => n + 1) } })
   }
+
+  // Rows that failed (offline / TMDB down) are retried quietly every 8s and when the connection returns.
+  const retryFailed = () => { for (const k of Object.keys(data)) if (data[k].failed) loadRow(+k) }
+  const retryRef = useRef(retryFailed)
+  retryRef.current = retryFailed
+  const anyFailed = Object.values(data).some((d) => d.failed)
+  useEffect(() => {
+    if (!anyFailed) return
+    const again = () => retryRef.current()
+    const t = setInterval(again, 8000)
+    window.addEventListener('online', again)
+    return () => { clearInterval(t); window.removeEventListener('online', again) }
+  }, [anyFailed])
 
   // Lazy: the current row and the next two.
   useEffect(() => {
@@ -98,6 +112,8 @@ export default function Browse({ section, active, nav, start }) {
   })
 
   if (!savedMode && (!data[0] || !placed)) return <div className="screen"><Loading /></div>
+  if (!savedMode && data[0]?.failed && !data[0].items.length) return <div className="screen"><Loading error="failed" onRetry={() => loadRow(0)} /></div>
+  if (!savedMode && data[0] && rows.every((r) => !r.items || r.items.length === 0) && Object.keys(data).length >= defs.length) return <div className="screen"><div className="center-note"><div>Nothing to show right now</div></div></div>
 
   if (!item) {
     return (

@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { searchMulti, getTrendingAll, img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, Poster } from '../ui.jsx'
+import { Crossfade, Img, Poster } from '../ui.jsx'
 import { useLibrary, addRecent } from '../library.js'
 import { play } from '../sound.js'
 
@@ -25,6 +25,7 @@ export default function Search({ active, nav }) {
   const lib = useLibrary()
   const [q, setQ] = useState('')
   const [results, setResults] = useState(null)
+  const [failed, setFailed] = useState(false)
   const [trending, setTrending] = useState([])
   const [zone, setZone] = useState('keys') // keys | results | recent
   const [kr, setKr] = useState(0)
@@ -35,9 +36,10 @@ export default function Search({ active, nav }) {
 
   useEffect(() => { getTrendingAll().then(setTrending).catch(() => {}) }, [])
   useEffect(() => {
-    if (!q.trim()) return setResults(null)
+    if (!q.trim()) { setFailed(false); return setResults(null) }
+    setFailed(false)
     let live = true
-    const t = setTimeout(() => searchMulti(q.trim()).then((r) => live && (setResults(r), setRc(0))).catch(() => live && setResults([])), 300)
+    const t = setTimeout(() => searchMulti(q.trim()).then((r) => live && (setResults(r), setRc(0))).catch(() => live && (setFailed(true), setResults([]))), 300)
     return () => { live = false; clearTimeout(t) }
   }, [q])
 
@@ -126,14 +128,14 @@ export default function Search({ active, nav }) {
         </div>
       </div>
       <div className="s-right">
-        <div className="s-label">{empty ? 'Trending this week' : results === null ? '' : shownList.length ? 'Results' : 'No results for “' + q + '”'}</div>
+        <div className="s-label">{empty ? 'Trending this week' : results === null ? '' : failed ? 'Search is unavailable right now' : shownList.length ? 'Results' : 'No results for “' + q + '”'}</div>
         <div className="s-grid">
           {shownList.map((it, i) => {
             const on = zone === 'results' && i === rc
             return (
               <div key={it.type + it.id} ref={(el) => (els.current[i] = el)} className="s-cell">
                 {it.type === 'person' ? (
-                  <div className={'s-person poster' + (on ? ' lit' : '')}><img src={img(it.profile)} alt="" /></div>
+                  <div className={'s-person poster' + (on ? ' lit' : '')}><Img src={img(it.profile)} /></div>
                 ) : (
                   <Poster it={it} near lit={on} focus={on} />
                 )}

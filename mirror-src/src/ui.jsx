@@ -2,6 +2,14 @@
 import React, { forwardRef, useEffect, useRef, useState } from 'react'
 import { getLogo, img, peekLogo, preload, warm } from './api.js'
 
+// <img> that hides itself if the file fails, so a missing image shows the plain dark placeholder instead of a broken-image icon.
+export function Img({ src, className = '', ...rest }) {
+  const [bad, setBad] = useState(false)
+  useEffect(() => setBad(false), [src])
+  if (!src || bad) return null
+  return <img src={src} alt="" className={className} onError={() => setBad(true)} {...rest} />
+}
+
 export const runtimeText = (min) => (min ? (min >= 60 ? Math.floor(min / 60) + 'h ' + (min % 60 ? (min % 60) + 'm' : '') : min + 'm').trim() : '')
 
 // Image that crossfades when src changes.
@@ -29,7 +37,7 @@ export function Crossfade({ src, className = '', onReady, instant }) {
       if (!live || latest.current !== src) return
       shown.current = src
       const id = ++n.current
-      setLayers((l) => [...l, { src, id, on: !!instant, instant: !!instant }])
+      setLayers((l) => [...(l.length > 4 ? l.slice(-4) : l), { src, id, on: !!instant, instant: !!instant }])
       if (!instant) {
         requestAnimationFrame(() => requestAnimationFrame(() => setLayers((l) => l.map((x) => (x.id === id ? { ...x, on: true } : x)))))
         // fallback in case transitionend does not fire
@@ -45,27 +53,27 @@ export function Crossfade({ src, className = '', onReady, instant }) {
   return (
     <div className={'xfade ' + (instant ? 'instant ' : '') + className}>
       {layers.map((l) => (
-        <img key={l.id} src={l.src} alt="" className={(l.on ? 'on' : '') + (l.instant ? ' instant' : '')} onTransitionEnd={(e) => e.propertyName === 'opacity' && done(l.id)} />
+        <img key={l.id} src={l.src} alt="" className={(l.on ? 'on' : '') + (l.instant ? ' instant' : '')} onTransitionEnd={(e) => e.propertyName === 'opacity' && done(l.id)} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
       ))}
     </div>
   )
 }
 
 // Fades in once loaded (remounts per src so state resets). className "fast" = 120ms.
-export function FadeImg({ src, className = '', alt = '', instant }) {
+export function FadeImg({ src, className = '', alt = '', instant, onError }) {
   if (!src) return <div className={'ph ' + className} />
-  return <FadeInner key={src} src={src} className={className} alt={alt} instant={instant} />
+  return <FadeInner key={src} src={src} className={className} alt={alt} instant={instant} onError={onError} />
 }
-function FadeInner({ src, className, alt, instant }) {
+function FadeInner({ src, className, alt, instant, onError }) {
   const [ok, setOk] = useState(!!instant)
   const ref = (el) => {
     if (el && el.complete && el.naturalWidth) setOk(true)
   }
-  return <img ref={ref} src={src} alt={alt} className={'fade ' + className + (ok ? ' ok' : '')} onLoad={() => setOk(true)} />
+  return <img ref={ref} src={src} alt={alt} className={'fade ' + className + (ok ? ' ok' : '')} onLoad={() => setOk(true)} onError={onError} />
 }
 
 // Title logo: shows ~40ms after "show" turns true (the backdrop is on screen), then a 120ms fade.
-export function LateLogo({ src, show, className = '', alt = '', instant }) {
+export function LateLogo({ src, show, className = '', alt = '', instant, onError }) {
   const [on, setOn] = useState(() => !!(instant && show && src))
   useEffect(() => {
     setOn(false)
@@ -73,7 +81,7 @@ export function LateLogo({ src, show, className = '', alt = '', instant }) {
     const t = setTimeout(() => setOn(true), 40)
     return () => clearTimeout(t)
   }, [show, src])
-  return on ? <FadeImg instant={instant} className={'fast ' + className} src={src} alt={alt} /> : null
+  return on ? <FadeImg instant={instant} className={'fast ' + className} src={src} alt={alt} onError={onError} /> : null
 }
 
 // The big artwork card (Menu + Browse). Forwards its element so the screen can measure it for the expand transition.
@@ -81,13 +89,17 @@ export const ArtCard = forwardRef(function ArtCard({ item }, ref) {
   const src = img(item.backdrop)
   const [ready, setReady] = useState(null)
   const [logo, setLogo] = useState(() => peekLogo(item) ?? null)
+  const [logoDone, setLogoDone] = useState(() => peekLogo(item) !== undefined)
+  const [logoBad, setLogoBad] = useState(false)
+  useEffect(() => setLogoBad(false), [item.type, item.id])
   const cachedAtMount = useRef(peekLogo(item) !== undefined)
   useEffect(() => {
-    const p = peekLogo(item)
-    setLogo(p ?? null)
-    if (p !== undefined) return
+    const q = peekLogo(item)
+    setLogo(q ?? null)
+    setLogoDone(q !== undefined)
+    if (q !== undefined) return
     let live = true
-    getLogo(item.type, item.id).then((x) => live && setLogo(x)).catch(() => {})
+    getLogo(item.type, item.id).then((x) => { if (live) { setLogo(x); setLogoDone(true) } }).catch(() => live && setLogoDone(true))
     return () => {
       live = false
     }
@@ -96,7 +108,12 @@ export const ArtCard = forwardRef(function ArtCard({ item }, ref) {
     <div className="home-art" ref={ref}>
       <Crossfade src={src} onReady={setReady} />
       <div className="art-shade" />
-      <LateLogo className="art-logo" instant={cachedAtMount.current} show={cachedAtMount.current || ready === src} src={img(logo)} alt={item.title} />
+      {!src && item.poster && <Img className="art-poster-fallback" src={img(item.poster)} />}
+      {logo && !logoBad ? (
+        <LateLogo className="art-logo" instant={cachedAtMount.current} show={cachedAtMount.current || ready === src} src={img(logo)} alt={item.title} onError={() => setLogoBad(true)} />
+      ) : (!logo && logoDone) || logoBad ? (
+        <div className="art-title-fallback">{item.title}</div>
+      ) : null}
     </div>
   )
 })
@@ -112,13 +129,26 @@ export function useWarm(items, col) {
   }, [items, col])
 }
 
-// Poster images only load near the focus (they are full-size originals), then stay loaded.
+// Poster images only load near the focus (they are full-size originals). Once seen they stay loaded, but only the
+// most recent KEEP posters are remembered, so long browsing sessions never pile up unbounded decoded originals.
+const KEEP = 90
 const seen = new Set()
+function remember(url) {
+  seen.delete(url)
+  seen.add(url)
+  while (seen.size > KEEP) seen.delete(seen.values().next().value)
+}
 export function Poster({ it, near, focus, lit }) {
   const url = img(it.poster)
-  if (near) seen.add(url)
+  useEffect(() => { if (near && url) remember(url) })
   const src = near || seen.has(url) ? url : undefined
-  return <div className={'poster focusable' + (focus ? ' focus' : '') + (lit ? ' lit' : '')}>{src && <img src={src} alt="" decoding="async" />}</div>
+  const [bad, setBad] = useState(false)
+  useEffect(() => setBad(false), [url])
+  return (
+    <div className={'poster focusable' + (focus ? ' focus' : '') + (lit ? ' lit' : '')}>
+      {src && !bad ? <img src={src} alt="" decoding="async" onError={() => setBad(true)} /> : (!url || bad) && <span className="poster-fallback">{it.title}</span>}
+    </div>
+  )
 }
 
 export function Clock() {
@@ -147,13 +177,22 @@ export function Hints({ items }) {
 }
 
 export function Loading({ error, onRetry }) {
+  const retry = useRef(onRetry)
+  retry.current = onRetry
+  // Quietly try again by itself: when the connection returns, and every 8s while the error is showing.
+  useEffect(() => {
+    if (!error || !onRetry) return
+    const again = () => retry.current && retry.current()
+    const t = setInterval(again, 8000)
+    window.addEventListener('online', again)
+    return () => { clearInterval(t); window.removeEventListener('online', again) }
+  }, [error, !!onRetry])
   return (
     <div className="center-note">
       {error ? (
         <>
-          <div>Can't reach TMDB.</div>
-          <div className="sub">{error}</div>
-          <div className="btn on" onClick={onRetry}>Try again</div>
+          <div>Can't load this right now.</div>
+          <div className="btn retry" onClick={onRetry}>Try again</div>
         </>
       ) : (
         <div className="pulse">Loading</div>

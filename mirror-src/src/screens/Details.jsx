@@ -8,7 +8,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { getDetails, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, FadeImg, LateLogo, Loading, runtimeText } from '../ui.jsx'
+import { Crossfade, FadeImg, Img, LateLogo, Loading, runtimeText } from '../ui.jsx'
 import { useLibrary, toggleSaved } from '../library.js'
 
 const TABS_SHOWN = 8
@@ -26,6 +26,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'nume
 export default function Details({ type, id, seed, phase = 'open', active, nav }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
+  const [logoBad, setLogoBad] = useState(false)
   const [row, setRow] = useState(0)
   const [cols, setCols] = useState({ actions: 0, seasons: 0, episodes: 0, cast: 0, more: 0 })
   const prog = type === 'tv' ? PROGRESS['tv:' + id] : null
@@ -82,7 +83,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const seasonStep = (dx) => setCols((c) => { const n = clamp(c.seasons + dx, 0, Math.max(0, (d.seasons.length || 1) - 1)); return n === c.seasons ? c : { ...c, seasons: n, episodes: 0 } })
 
   useRemote(active, (k) => {
-    if (!d) return k === 'back' && nav.pop()
+    if (!d) return (k === 'back' && nav.pop()) || (k === 'ok' && error && load())
     if (k === 'back') {
       if (cur === 'episodes') return setRow(0)
       return nav.pop()
@@ -138,16 +139,17 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
 
   return (
     <div className={'screen details ph-' + phase + (tv ? ' tv' : '') + ' page' + page + (page > 0 ? ' deep' : '')}>
-      <Crossfade className="bg-full" instant src={img(x.backdrop)} />
+      <Crossfade className="bg-full" instant src={img(x.backdrop || x.poster)} />
       <div className="dt-shade dt-c" />
 
       <div className="pages dt-c" style={{ transform: 'translateY(' + -page * 1080 + 'px)' }}>
         {/* page 0: overview */}
         <section className="pg hero">
-          {d ? (d.logo ? <LateLogo className="logo" show={phase === 'open'} src={img(d.logo)} alt={x.title} /> : <h1 className="big-title">{x.title}</h1>) : null}
+          {d ? (d.logo && !logoBad ? <LateLogo className="logo" show={phase === 'open'} src={img(d.logo)} alt={x.title} onError={() => setLogoBad(true)} /> : <h1 className="big-title">{x.title}</h1>) : null}
           <div className="meta">
             {meta.join(' · ')}
             {d && d.rating > 0 && <span className="chip">TMDB {d.rating.toFixed(1)}</span>}
+            {saved && <span className="saved-mark">Saved</span>}
           </div>
           <div className="genres">{genres}</div>
           {d?.tagline && !tv && <div className="tagline">{d.tagline}</div>}
@@ -185,7 +187,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
                     return (
                       <div key={e.season + '-' + e.n} className={'ep-row' + (on ? ' on' : '')}>
                         <div className="ep-still">
-                          <img src={img(e.still || d.backdrop)} alt="" loading="lazy" />
+                          <Img src={img(e.still || d.backdrop)} loading="lazy" />
                         </div>
                         <div className="ep-text">
                           <div className="ep-head">
@@ -206,7 +208,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
 
         {/* cast & details */}
         <section className="pg cast-pg" style={{ top: (tv ? 2 : 1) * 1080 }}>
-          {d && <img className="side-poster" src={img(d.poster)} alt="" />}
+          {d && d.poster && <Img className="side-poster" src={img(d.poster)} />}
           <div className="cast-main">
             <div className="kicker">Cast &amp; details</div>
             <h2>{x.title}</h2>
@@ -217,7 +219,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
                 {d?.cast.map((c, i) => (
                   <div key={c.id} className="person">
                     <div className={'face focusable round' + (cur === 'cast' && i === cols.cast ? ' focus' : '')}>
-                      <img src={img(c.photo)} alt="" loading="lazy" />
+                      <Img src={img(c.photo)} loading="lazy" />
                     </div>
                     <div className="pname">{c.name}</div>
                     <div className="prole">{c.role}</div>
@@ -246,7 +248,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
               {d?.similar.map((s, i) => (
                 <div key={s.id} className="more-card">
                   <div ref={(el) => (moreEls.current[i] = el)} className={'more-img focusable' + (cur === 'more' && i === cols.more ? ' focus' : '')}>
-                    <img src={img(s.backdrop)} alt="" loading="lazy" />
+                    <Img src={img(s.backdrop)} loading="lazy" />
                   </div>
                   <div className="more-title">{s.title}</div>
                 </div>

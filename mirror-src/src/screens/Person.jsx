@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { getPerson, img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, Loading, Poster } from '../ui.jsx'
+import { Crossfade, Img, Loading, Poster } from '../ui.jsx'
 
 const STEP = 180
 
@@ -29,7 +29,7 @@ export default function Person({ id, seed, active, nav }) {
 
   useRemote(active, (k) => {
     if (k === 'back') return nav.pop()
-    if (!p) return
+    if (!p) return k === 'ok' && error && load()
     const r = Math.min(row, rows.length - 1)
     if (k === 'up') return setRow(clamp(r - 1, 0, rows.length - 1))
     if (k === 'down') return setRow(clamp(r + 1, 0, rows.length - 1))
@@ -55,7 +55,7 @@ export default function Person({ id, seed, active, nav }) {
       {p.backdrop && <Crossfade className="bg-blur" src={img(p.backdrop)} />}
       <div className="bg-shade" />
       <div className="p-head">
-        <div className="p-photo">{p.profile && <img src={img(p.profile)} alt="" />}</div>
+        <div className="p-photo"><Img src={img(p.profile)} />{!p.profile && <span className="poster-fallback">{p.name}</span>}</div>
         <div className="p-info">
           <div className="kicker">{[p.department, years, p.place].filter(Boolean).join(' · ')}</div>
           <h1>{p.name}</h1>
@@ -78,7 +78,9 @@ export default function Person({ id, seed, active, nav }) {
               <div className="row-label"><span>{r.title}</span>{on && <span className="count">{c + 1} / {r.items.length}</span>}</div>
               <div className="rail">
                 <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, c - 5) * STEP + 'px)' }}>
-                  {r.items.map((it, ci) => (
+                  {r.items.map((it, ci) => Math.abs(ci - c) > 16 ? (
+                    <div key={it.type + it.id} className="p-cell" />
+                  ) : (
                     <div key={it.type + it.id} ref={(el) => (els.current[it.type + it.id] = el)} className="p-cell">
                       <Poster it={it} lit={on && ci === c} focus={on && ci === c} near={Math.abs(ci - c) <= 12} />
                       <div className="p-role">{it.role}</div>

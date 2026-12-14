@@ -18,7 +18,7 @@ export function preload(url) {
   i.decoding = 'async'
   i.src = url
   held.push(i)
-  if (held.length > 120) held.shift()
+  if (held.length > 120) warmed.delete(held.shift().src)
 }
 
 const cache = new Map()
@@ -263,7 +263,7 @@ export async function getPerson(id) {
   const all = []
   for (const c of credits) {
     const t = c.media_type
-    if ((t !== 'movie' && t !== 'tv') || !c.poster_path) continue
+    if (t !== 'movie' && t !== 'tv') continue
     const k = t + ':' + c.id
     if (seen.has(k)) continue
     seen.add(k)
@@ -272,7 +272,11 @@ export async function getPerson(id) {
     n.popularity = c.popularity || 0
     n.date = c.release_date || c.first_air_date || ''
     n.role = c.character && c.character !== 'Self' && !/^Self\b/.test(c.character) ? c.character : c.character ? 'Self' : c.job || ''
-    n.talk = (c.genre_ids || []).some((id) => id === 10767 || id === 10763)
+    const ids = c.genre_ids || []
+    n.talk = ids.some((id) => id === 10767 || id === 10763)
+    n.self = !!c.character && (/^(self|himself|herself|themselves)\b/i.test(c.character.trim()) || c.character.trim().toLowerCase() === (p.name || '').toLowerCase())
+    // TV appearances as themselves, talk shows and news are hidden from the TV row
+    n.hiddenTv = t === 'tv' && (n.self || n.talk || (ids.includes(10764) && n.self))
     all.push(n)
   }
   const known = [...all].filter((x) => !x.talk && x.role !== 'Self').sort((a, b) => b.popularity - a.popularity)
@@ -288,6 +292,6 @@ export async function getPerson(id) {
     backdrop: known.find((k) => k.backdrop)?.backdrop || null,
     knownFor: (known.filter((k) => k.backdrop).length ? known.filter((k) => k.backdrop) : known).slice(0, 6),
     movies: all.filter((x) => x.type === 'movie'),
-    tv: all.filter((x) => x.type === 'tv'),
+    tv: all.filter((x) => x.type === 'tv' && !x.hiddenTv),
   }
 }

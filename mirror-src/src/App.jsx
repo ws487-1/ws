@@ -108,12 +108,21 @@ export default function App() {
   }
 
   const nav = {
-    push: (e) => setStack((s) => [...s, entry(e)]),
+    push: (e) => setStack((s) => {
+      const top = s[s.length - 1]
+      // ignore a repeated push of the same screen (double key press)
+      if (top.name === e.name && top.id === e.id && (e.name === 'person' || e.name === 'sources' || e.name === 'search' || e.name === 'settings')) return s
+      if (flyRef.current) return s
+      return [...s, entry(e)]
+    }),
     replace: (e) => setStack((s) => [...s.slice(0, -1), entry(e)]),
     // Open Details for a poster/card item; el is the element whose backdrop should expand.
     open: (item, el) => {
+      const top = stackRef.current[stackRef.current.length - 1]
+      if (flyRef.current || (top.name === 'details' && top.phase !== 'open')) return
       const rect = el ? rectOf(el) : FULL
-      const src = img(item.backdrop)
+      const src = img(item.backdrop || item.poster)
+      if (!src) return setStack((s) => [...s, entry({ name: 'details', type: item.type, id: item.id, seed: item, phase: 'open', hero: { src: null, rect } })])
       const e = entry({ name: 'details', type: item.type, id: item.id, seed: item, phase: 'opening', hero: { src, rect } })
       setStack((s) => [...s, e])
       setFly({ uid: e.uid, dir: 'open', src, from: rect, to: FULL, z: 1000 })
@@ -124,6 +133,7 @@ export default function App() {
       if (top.name === 'details') {
         if (top.phase !== 'open') return
         setStack((st) => st.map((e) => (e.uid === top.uid ? { ...e, phase: 'closing' } : e)))
+        if (!top.hero?.src) return setStack((st) => st.filter((e) => e.uid !== top.uid))
         setFly({ uid: top.uid, dir: 'close', src: top.hero.src, from: FULL, to: top.hero.rect, z: 10 + (s.length - 1) * 10 - 5 })
       } else setStack((st) => (st.length > 1 ? st.slice(0, -1) : st))
     },
