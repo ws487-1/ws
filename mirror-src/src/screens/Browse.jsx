@@ -9,16 +9,34 @@ import { ArtCard, Crossfade, Clock, Hints, Loading, Poster, useWarm } from '../u
 const POSTER_STEP = 144 // 120 wide + 24 gap
 const ROW_H = 270
 
-export default function Browse({ section, active, nav }) {
-  const [rows, setRows] = useState(() => peekBrowse(section))
+export default function Browse({ section, active, nav, start }) {
   const [error, setError] = useState('')
-  const [row, setRow] = useState(0)
-  const [cols, setCols] = useState([0, 0, 0, 0])
+  // Start on the item the Home preview was showing, in whichever row holds it (first row first).
+  // If no row holds it, it is put at the front of the first row so it stays selected.
+  const startAt = (rs) => {
+    if (!start || !rs) return { rows: rs, row: 0, col: 0 }
+    for (let ri = 0; ri < rs.length; ri++) {
+      const ci = rs[ri].items.findIndex((it) => it.type === start.type && it.id === start.id)
+      if (ci >= 0) return { rows: rs, row: ri, col: ci }
+    }
+    return { rows: rs.map((r, i) => (i === 0 ? { ...r, items: [start, ...r.items] } : r)), row: 0, col: 0 }
+  }
+  const init = useRef(null)
+  if (!init.current && peekBrowse(section)) init.current = startAt(peekBrowse(section))
+  const [rows, setRows] = useState(() => init.current?.rows || null)
+  const [row, setRow] = useState(() => init.current?.row || 0)
+  const [cols, setCols] = useState(() => { const c = [0, 0, 0, 0]; if (init.current) c[init.current.row] = init.current.col; return c })
   const card = useRef(null)
 
   const load = () => {
     setError('')
-    getBrowse(section).then(setRows).catch((e) => setError(String(e.message || e)))
+    getBrowse(section).then((rs) => {
+      const st = startAt(rs)
+      init.current = st
+      setRows(st.rows)
+      setRow(st.row)
+      setCols((c) => c.map((v, i) => (i === st.row ? st.col : v)))
+    }).catch((e) => setError(String(e.message || e)))
   }
   useEffect(() => {
     if (!rows) load()
@@ -68,7 +86,7 @@ export default function Browse({ section, active, nav }) {
             <div className="rail">
               <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, cols[ri] - 4) * POSTER_STEP + 'px)' }}>
                 {r.items.map((it, ci) => (
-                  <Poster key={it.type + it.id} it={it} focus={ri === row && ci === cols[ri]} near={Math.abs(ci - cols[ri]) <= 14 && Math.abs(ri - row) <= 1} />
+                  <Poster key={it.type + it.id} it={it} focus={ri === row && ci === cols[ri]} lit={ri === row && ci === cols[ri]} near={Math.abs(ci - cols[ri]) <= 14 && Math.abs(ri - row) <= 1} />
                 ))}
               </div>
             </div>
@@ -76,7 +94,7 @@ export default function Browse({ section, active, nav }) {
         ))}
       </div>
 
-      <Hints items={['↑↓ Browse', 'OK Open', 'Esc Menu']} />
+      <Hints items={['↑↓ Browse', 'OK Open', 'Backspace Menu']} />
     </div>
   )
 }

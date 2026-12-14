@@ -12,9 +12,9 @@ Dev: `npm run dev`. The TMDB key lives in `src/config.js` (v3 key or v4 read tok
 so it reads 1:1 as dp on a 1080p TV. Safe margin is 96px on all sides.
 
 ## Controls
-Arrow keys, Enter (OK) and Escape (Back). Nothing else is handled by the screens (`remote.js`). Maps to D-pad + select + back.
+Arrow keys, Enter (OK) and Backspace (Back). Escape does nothing in the app; in fullscreen the browser uses it to leave fullscreen. Nothing else is handled by the screens (`remote.js`). Maps to D-pad + select + back.
 One extra, app-wide key: **F** toggles fullscreen (`useFullscreenKey` in `App.jsx`; no Compose equivalent needed, a TV is always fullscreen).
-Browsers use Esc to leave fullscreen. While fullscreen the app requests the Keyboard Lock API for Escape (Chrome/Edge), so Esc still
+Esc is not locked, so it exits fullscreen normally.
 means Back and holding Esc leaves fullscreen. Firefox/Safari have no Keyboard Lock: there Esc leaves fullscreen first, press F to re-enter.
 
 ## Navigation (`App.jsx`)
@@ -78,3 +78,12 @@ OK on a poster expands the artwork card into the full-screen Details backdrop; B
 rectangle (canvas coordinates), then animates one `<Fly>` image (same URL, so no reload) between that rectangle and full screen.
 Details has phases: `opening` (backdrop hidden, content hidden), `open`, `closing`. In Compose this is a SharedTransitionLayout /
 `Modifier.sharedBounds` on the backdrop image.
+
+## Round 4
+- Details buttons are a vertical text list (no fill, no dash): Play on movies; Play S1 E1 (or Resume Sx Ey when progress exists) and Episodes on series. Focus = white + 1.07 scale, like the Home menu.
+- The dash focus indicator is gone everywhere. Home menu focus = white + 1.07 scale.
+- Back is Backspace everywhere. Play opens Sources, a chosen source opens the player.
+- Episodes page: Up/Down episode, Left/Right season, OK Sources, Backspace back to the overview. No white outline on the focused episode.
+- Home -> Movies/TV opens Browse on the item the preview was showing. Browse and menu screens do not fade in, and the first backdrop image is shown immediately, so the hand-off is seamless.
+- Backdrop crossfade is a stack: new image decoded before fading in, lower layers kept until the top one is fully shown.
+- Title in the info column is weight 700 at 36px. Posters are dimmed (brightness .5) except the highlighted one.

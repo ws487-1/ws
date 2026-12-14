@@ -40,7 +40,7 @@ export default function SourcePicker({ active, nav, backdrop, title, sub, runtim
           </div>
         ))}
       </div>
-      <Hints items={['↑↓ Choose', 'OK Play', 'Esc Back']} />
+      <Hints items={['↑↓ Choose', 'OK Play', 'Backspace Back']} />
     </div>
   )
 }

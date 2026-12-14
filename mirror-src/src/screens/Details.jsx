@@ -1,7 +1,10 @@
 // Details: full backdrop + a vertical stack of three pages (Overview, Cast & details, More like this).
 // Focus = one list of rows; each row has its own column. Up/Down changes row (and page), Left/Right moves in the row.
 //   movie rows: actions, cast, more
-//   tv rows:    actions, seasons, episodes, cast, more
+//   tv rows:    actions, episodes, cast, more
+// Actions are a vertical text list (movie: Play; TV: Play S1 E1 / Resume Sx Ey, then Episodes). Up/Down moves in it.
+// Play / OK on an episode opens the Sources page; choosing a source opens the player.
+// Episodes page: Up/Down = episode, Left/Right = season, OK = Sources, Back = overview.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { getDetails, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
@@ -11,8 +14,11 @@ const TABS_SHOWN = 8
 const PAGES_MOVIE = ['Overview', 'Cast & details', 'More like this']
 const PAGES_TV = ['Overview', 'Episodes', 'Cast & details', 'More like this']
 const PAGE_OF_MOVIE = { actions: 0, cast: 1, more: 2 }
-const PAGE_OF_TV = { actions: 0, seasons: 1, episodes: 1, cast: 2, more: 3 }
+const PAGE_OF_TV = { actions: 0, episodes: 1, cast: 2, more: 3 }
 const EP_STEP = 164 // episode row height + gap
+
+// Watch progress is not tracked by this mockup. Add an entry { season, episode } to get "Resume S2 E4" instead of "Play S1 E1".
+const PROGRESS = {} // key: 'tv:<id>'
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
@@ -21,6 +27,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const [error, setError] = useState('')
   const [row, setRow] = useState(0)
   const [cols, setCols] = useState({ actions: 0, seasons: 0, episodes: 0, cast: 0, more: 0 })
+  const prog = type === 'tv' ? PROGRESS['tv:' + id] : null
   const [eps, setEps] = useState({}) // season number -> episodes
   const moreEls = useRef([])
 
@@ -31,6 +38,8 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   useEffect(load, [type, id])
 
   const season = d?.seasons[cols.seasons]
+  // first episode of the first season, for the Play label (independent of the season browsed on the Episodes page)
+  const [firstEp, setFirstEp] = useState(null)
   useEffect(() => {
     if (type !== 'tv' || !season || eps[season.season_number]) return
     let live = true
@@ -41,15 +50,18 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
     }
   }, [season?.season_number])
   const episodes = (season && eps[season.season_number]) || []
+  useEffect(() => {
+    if (type === 'tv' && d?.seasons[0] && eps[d.seasons[0].season_number]?.length) setFirstEp(eps[d.seasons[0].season_number][0])
+  }, [eps, d])
 
   const rowIds = useMemo(() => {
     if (!d) return ['actions']
-    const r = type === 'tv' ? ['actions', 'seasons', 'episodes'] : ['actions']
+    const r = type === 'tv' ? ['actions', 'episodes'] : ['actions']
     if (d.cast.length) r.push('cast')
     if (d.similar.length) r.push('more')
     return r
   }, [d, type])
-  const lens = { actions: 2, seasons: d?.seasons.length || 0, episodes: episodes.length, cast: d?.cast.length || 0, more: d?.similar.length || 0 }
+  const lens = { actions: type === 'tv' ? 2 : 1, seasons: d?.seasons.length || 0, episodes: episodes.length, cast: d?.cast.length || 0, more: d?.similar.length || 0 }
   const cur = rowIds[row]
   useEffect(() => {
     if (cur === 'more' && d) for (const k of [0, 1, -1, 2, 3]) d.similar[cols.more + k] && warm(d.similar[cols.more + k])
@@ -59,36 +71,52 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const ep = episodes[cols.episodes]
   const tabStart = clamp(cols.seasons - 4, 0, Math.max(0, (d?.seasons.length || 0) - TABS_SHOWN))
 
-  const play = (e) => {
-    const base = { name: 'player', backdrop: d.backdrop, title: d.title, runtime: (e?.runtime || d.runtime || 45) }
-    nav.push(e ? { ...base, sub: 'S' + e.season + ' E' + e.n + ' · ' + e.name } : { ...base, sub: [d.year, runtimeText(d.runtime)].filter(Boolean).join(' · ') })
-  }
   const sourcesFor = (e) => ({ name: 'sources', backdrop: d.backdrop, title: d.title, sub: e ? 'S' + e.season + ' E' + e.n + ' · ' + e.name : '', runtime: e?.runtime || d.runtime || 45 })
+  const goEpisodes = () => {
+    const i = rowIds.indexOf('episodes')
+    if (i >= 0) setRow(i)
+  }
+  const seasonStep = (dx) => setCols((c) => { const n = clamp(c.seasons + dx, 0, Math.max(0, (d.seasons.length || 1) - 1)); return n === c.seasons ? c : { ...c, seasons: n, episodes: 0 } })
 
   useRemote(active, (k) => {
-    if (k === 'back') return nav.pop()
-    if (!d) return
-    if (k === 'up') setRow((r) => clamp(r - 1, 0, rowIds.length - 1))
-    if (k === 'down') setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
+    if (!d) return k === 'back' && nav.pop()
+    if (k === 'back') {
+      if (cur === 'episodes') return setRow(0)
+      return nav.pop()
+    }
+    if (cur === 'actions') {
+      if (tv && k === 'down') return cols.actions === 0 ? setCols((c) => ({ ...c, actions: 1 })) : goEpisodes()
+      if (tv && k === 'up') return cols.actions === 1 ? setCols((c) => ({ ...c, actions: 0 })) : undefined
+      if (k === 'down') return setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
+      if (k === 'ok') {
+        if (tv && cols.actions === 1) return goEpisodes()
+        return nav.push(sourcesFor(tv ? (prog ? { season: prog.season, n: prog.episode, runtime: 0 } : firstEp || episodes[0]) : null))
+      }
+      return
+    }
+    if (cur === 'episodes') {
+      if (k === 'up') return cols.episodes === 0 ? setRow(0) : setCols((c) => ({ ...c, episodes: c.episodes - 1 }))
+      if (k === 'down') {
+        if (cols.episodes < episodes.length - 1) return setCols((c) => ({ ...c, episodes: c.episodes + 1 }))
+        return setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
+      }
+      if (k === 'left' || k === 'right') return seasonStep(k === 'left' ? -1 : 1)
+      if (k === 'ok' && ep) return nav.push(sourcesFor(ep))
+      return
+    }
+    if (k === 'up') return setRow((r) => clamp(r - 1, 0, rowIds.length - 1))
+    if (k === 'down') return setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
     if (k === 'left' || k === 'right') {
       const dx = k === 'left' ? -1 : 1
-      setCols((c) => {
-        const next = { ...c, [cur]: clamp(c[cur] + dx, 0, Math.max(0, lens[cur] - 1)) }
-        if (cur === 'seasons') next.episodes = 0
-        return next
-      })
+      setCols((c) => ({ ...c, [cur]: clamp(c[cur] + dx, 0, Math.max(0, lens[cur] - 1)) }))
     }
-    if (k === 'ok') {
-      if (cur === 'actions') cols.actions === 0 ? play(type === 'tv' ? episodes[0] : null) : nav.push(sourcesFor(type === 'tv' ? episodes[0] : null))
-      if (cur === 'episodes' && ep) play(ep)
-      if (cur === 'more') nav.open(d.similar[cols.more], moreEls.current[cols.more])
-    }
+    if (k === 'ok' && cur === 'more') nav.open(d.similar[cols.more], moreEls.current[cols.more])
   })
 
   const x = d || seed
   const tv = type === 'tv'
   if (!x) return <div className="screen"><Loading error={error} onRetry={load} /></div>
-  const playLabel = tv ? 'Play' + (episodes[0] ? ' S' + episodes[0].season + ' E' + episodes[0].n : '') : 'Play'
+  const playLabel = tv ? (prog ? 'Resume S' + prog.season + ' E' + prog.episode : 'Play' + (firstEp ? ' S' + firstEp.season + ' E' + firstEp.n : '')) : 'Play'
   const meta = d
     ? tv
       ? [d.year + (d.lastYear && d.lastYear !== d.year ? ' to ' + d.lastYear : ''), d.seasonCount + (d.seasonCount === 1 ? ' season' : ' seasons'), d.cert].filter(Boolean)
@@ -112,9 +140,9 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <div className="genres">{genres}</div>
           {d?.tagline && !tv && <div className="tagline">{d.tagline}</div>}
           <p className="overview clamp4">{x.overview}</p>
-          <div className="buttons">
-            <div className={'btn' + (cur === 'actions' && cols.actions === 0 ? ' on' : '')}>{playLabel}</div>
-            <div className={'btn' + (cur === 'actions' && cols.actions === 1 ? ' on' : '')}>Sources</div>
+          <div className="tbtns">
+            <div className={'tbtn' + (cur === 'actions' && cols.actions === 0 ? ' on' : '')}><span>{playLabel}</span></div>
+            {tv && <div className={'tbtn' + (cur === 'actions' && cols.actions === 1 ? ' on' : '')}><span>Episodes</span></div>}
           </div>
 
         </section>
@@ -143,7 +171,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
                     const on = cur === 'episodes' && i === cols.episodes
                     return (
                       <div key={e.season + '-' + e.n} className={'ep-row' + (on ? ' on' : '')}>
-                        <div className={'ep-still focusable' + (on ? ' focus' : '')}>
+                        <div className="ep-still">
                           <img src={img(e.still || d.backdrop)} alt="" loading="lazy" />
                         </div>
                         <div className="ep-text">
@@ -227,7 +255,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <span key={p} className={i === page ? 'on' : ''}>{p}</span>
         ))}
       </div>
-      <Hints items={[page < PAGES.length - 1 ? '↓ ' + PAGES[page + 1] : '', page > 0 ? '↑ ' + PAGES[page - 1] : '', 'OK Select', 'Esc Back'].filter(Boolean)} />
+      <Hints items={[page < PAGES.length - 1 ? '↓ ' + PAGES[page + 1] : '', page > 0 ? '↑ ' + PAGES[page - 1] : '', 'OK Select', 'Backspace Back'].filter(Boolean)} />
       </div>
     </div>
   )

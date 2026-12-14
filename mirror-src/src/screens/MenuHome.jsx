@@ -57,7 +57,7 @@ export default function MenuHome({ active, nav }) {
       if (k === 'down') { setSel((s) => clamp(s + 1, 0, MENU.length - 1)); setFeat(0) }
       if (k === 'right') { setCol(clamp(feat % Math.min(FEATURED, items.length), 0, items.length - 1)); setInRail(true) }
       if (k === 'ok') {
-        if (m.id === 'movie' || m.id === 'tv') nav.push({ name: 'browse', section: m.id })
+        if (m.id === 'movie' || m.id === 'tv') nav.push({ name: 'browse', section: m.id, start: shown, fromMenu: !inRail })
         else nav.push({ name: 'placeholder', title: m.label })
       }
     } else {
@@ -95,7 +95,7 @@ export default function MenuHome({ active, nav }) {
           <div className="rail">
             <div className="rail-in" style={{ transform: 'translateX(' + -(inRail ? Math.max(0, col - 4) : 0) * POSTER_STEP + 'px)' }}>
               {items.map((it, ci) => (
-                <Poster key={it.type + it.id} it={it} focus={inRail && ci === col} near={Math.abs(ci - (inRail ? col : 0)) <= 14} />
+                <Poster key={it.type + it.id} it={it} focus={inRail && ci === col} lit={it === shown} near={Math.abs(ci - (inRail ? col : 0)) <= 14} />
               ))}
             </div>
           </div>

@@ -1,8 +1,10 @@
-// The only input the app understands: a TV remote. Arrow keys, Enter (OK) and Escape (Back).
+// The only input the app understands: a TV remote. Arrow keys, Enter (OK) and Backspace (Back).
+// Escape is deliberately NOT handled: in fullscreen the browser uses it to leave fullscreen, and it does nothing in the app.
+// Backspace's browser default (history back) is prevented.
 // Everything else is ignored, so the browser keeps its own shortcuts.
 import { useEffect, useRef } from 'react'
 
-const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back' }
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back' }
 
 // handler(key) with key in: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'. Only the active screen listens.
 export function useRemote(active, handler) {

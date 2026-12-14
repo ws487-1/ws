@@ -2,7 +2,7 @@
 // Stack entries: { name: 'menu' | 'browse' | 'placeholder' | 'details' | 'sources' | 'player', ...params }
 //
 // Shared-element transition: opening Details expands the artwork card into the full-screen backdrop,
-// Back shrinks it again. The moving image is <Fly>, one <img> with the same (already loaded) URL,
+// Back (Backspace) shrinks it again. The moving image is <Fly>, one <img> with the same (already loaded) URL,
 // animated between two rectangles in canvas coordinates. Details waits (phase 'opening'/'closing')
 // until it ends.
 import React, { useEffect, useRef, useState } from 'react'
@@ -34,16 +34,10 @@ function useScale() {
   return s
 }
 
-// F toggles fullscreen. Browsers swallow Esc to leave fullscreen, so while fullscreen we ask for the
-// Keyboard Lock API (Chrome/Edge): Esc then reaches the app as Back, and holding Esc leaves fullscreen.
+// F toggles fullscreen. Esc is left to the browser (it leaves fullscreen) and does nothing in the app;
+// Back is Backspace everywhere (remote.js).
 function useFullscreenKey() {
   useEffect(() => {
-    const lock = () => {
-      try {
-        if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape'])?.catch?.(() => {})
-        else navigator.keyboard?.unlock?.()
-      } catch (e) {}
-    }
     const on = (e) => {
       if ((e.key !== 'f' && e.key !== 'F') || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
@@ -51,11 +45,7 @@ function useFullscreenKey() {
       else document.documentElement.requestFullscreen?.().catch(() => {})
     }
     window.addEventListener('keydown', on)
-    document.addEventListener('fullscreenchange', lock)
-    return () => {
-      window.removeEventListener('keydown', on)
-      document.removeEventListener('fullscreenchange', lock)
-    }
+    return () => window.removeEventListener('keydown', on)
   }, [])
 }
 
