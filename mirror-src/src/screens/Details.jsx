@@ -8,8 +8,11 @@ import { useRemote, clamp } from '../remote.js'
 import { Crossfade, FadeImg, Hints, LateLogo, Loading, runtimeText } from '../ui.jsx'
 
 const TABS_SHOWN = 8
-const PAGES = ['Overview', 'Cast & details', 'More like this']
-const PAGE_OF = { actions: 0, seasons: 0, episodes: 0, cast: 1, more: 2 }
+const PAGES_MOVIE = ['Overview', 'Cast & details', 'More like this']
+const PAGES_TV = ['Overview', 'Episodes', 'Cast & details', 'More like this']
+const PAGE_OF_MOVIE = { actions: 0, cast: 1, more: 2 }
+const PAGE_OF_TV = { actions: 0, seasons: 1, episodes: 1, cast: 2, more: 3 }
+const EP_STEP = 164 // episode row height + gap
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
@@ -51,7 +54,8 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   useEffect(() => {
     if (cur === 'more' && d) for (const k of [0, 1, -1, 2, 3]) d.similar[cols.more + k] && warm(d.similar[cols.more + k])
   }, [cur, cols.more, d])
-  const page = PAGE_OF[cur]
+  const PAGES = type === 'tv' ? PAGES_TV : PAGES_MOVIE
+  const page = (type === 'tv' ? PAGE_OF_TV : PAGE_OF_MOVIE)[cur]
   const ep = episodes[cols.episodes]
   const tabStart = clamp(cols.seasons - 4, 0, Math.max(0, (d?.seasons.length || 0) - TABS_SHOWN))
 
@@ -93,7 +97,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const genres = (d ? d.genres : x.genres).join(' / ')
 
   return (
-    <div className={'screen details ph-' + phase + (tv ? ' tv' : '') + ' page' + page}>
+    <div className={'screen details ph-' + phase + (tv ? ' tv' : '') + ' page' + page + (page > 0 ? ' deep' : '')}>
       <Crossfade className="bg-full" instant src={img(x.backdrop)} />
       <div className="dt-shade dt-c" />
 
@@ -107,45 +111,60 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           </div>
           <div className="genres">{genres}</div>
           {d?.tagline && !tv && <div className="tagline">{d.tagline}</div>}
-          <p className={'overview ' + (tv ? 'clamp2' : 'clamp4')}>{x.overview}</p>
+          <p className="overview clamp4">{x.overview}</p>
           <div className="buttons">
             <div className={'btn' + (cur === 'actions' && cols.actions === 0 ? ' on' : '')}>{playLabel}</div>
             <div className={'btn' + (cur === 'actions' && cols.actions === 1 ? ' on' : '')}>Sources</div>
           </div>
 
-          {tv && d && (
-            <>
+        </section>
+
+
+        {/* TV only: episodes, a vertical list like Netflix */}
+        {tv && (
+          <section className="pg eps-pg" style={{ top: 1080 }}>
+            <div className="eps-side">
+              <div className="kicker">Episodes</div>
+              <h2>{x.title}</h2>
+              <div className="meta">{d ? d.seasonCount + (d.seasonCount === 1 ? ' season' : ' seasons') : ''}</div>
+              <div className="meta sub">{season ? (episodes.length || season.episode_count) + ' episodes' : ''}</div>
+            </div>
+            <div className="eps-main">
               <div className="tabs">
-                {d.seasons.map((s, i) => [s, i]).slice(tabStart, tabStart + TABS_SHOWN).map(([s, i]) => (
+                {d?.seasons.map((s, i) => [s, i]).slice(tabStart, tabStart + TABS_SHOWN).map(([s, i]) => (
                   <div key={s.id} className={'tab' + (i === cols.seasons ? ' sel' : '') + (cur === 'seasons' && i === cols.seasons ? ' on' : '')}>
                     {s.name && /^season/i.test(s.name) ? s.name : 'Season ' + s.season_number}
                   </div>
                 ))}
               </div>
-              <div className="eps">
-                <div className="eps-in" style={{ transform: 'translateX(' + -Math.max(0, cols.episodes - 3) * 404 + 'px)' }}>
-                  {episodes.map((e, i) => (
-                    <div key={e.n} className={'ep focusable' + (cur === 'episodes' && i === cols.episodes ? ' focus' : '')}>
-                      <img src={img(e.still || d.backdrop)} alt="" loading="lazy" />
-                      <div className="ep-name">{e.n} · {e.name}</div>
-                    </div>
-                  ))}
+              <div className="ep-list">
+                <div className="ep-list-in" style={{ transform: 'translateY(' + -Math.max(0, cols.episodes - 1) * EP_STEP + 'px)' }}>
+                  {episodes.map((e, i) => {
+                    const on = cur === 'episodes' && i === cols.episodes
+                    return (
+                      <div key={e.season + '-' + e.n} className={'ep-row' + (on ? ' on' : '')}>
+                        <div className={'ep-still focusable' + (on ? ' focus' : '')}>
+                          <img src={img(e.still || d.backdrop)} alt="" loading="lazy" />
+                        </div>
+                        <div className="ep-text">
+                          <div className="ep-head">
+                            <span className="ep-title"><span className="ep-num">{e.n}</span>{e.name}</span>
+                            <span className="ep-run">{e.runtime ? e.runtime + 'm' : ''}</span>
+                          </div>
+                          <p className="ep-over clamp2">{e.overview}</p>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {!episodes.length && <div className="ep-empty">Loading episodes</div>}
                 </div>
               </div>
-              <div className="ep-info">
-                {ep && (
-                  <>
-                    <div className="ep-line">S{ep.season} E{ep.n} · {ep.name}{ep.runtime ? ' · ' + ep.runtime + ' min' : ''}{ep.aired ? ' · aired ' + fmtDate(ep.aired) : ''}</div>
-                    <div className="ep-over clamp1">{ep.overview}</div>
-                  </>
-                )}
-              </div>
-            </>
-          )}
-        </section>
+            </div>
+          </section>
+        )}
 
-        {/* page 1: cast & details */}
-        <section className="pg cast-pg">
+        {/* cast & details */}
+        <section className="pg cast-pg" style={{ top: (tv ? 2 : 1) * 1080 }}>
           {d && <img className="side-poster" src={img(d.poster)} alt="" />}
           <div className="cast-main">
             <div className="kicker">Cast &amp; details</div>
@@ -177,8 +196,8 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           </div>
         </section>
 
-        {/* page 2: more like this */}
-        <section className="pg more-pg">
+        {/* more like this */}
+        <section className="pg more-pg" style={{ top: (tv ? 3 : 2) * 1080 }}>
           <div className="kicker">More like this</div>
           <h2>{x.title}</h2>
           <div className="more-rail">
@@ -208,7 +227,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <span key={p} className={i === page ? 'on' : ''}>{p}</span>
         ))}
       </div>
-      <Hints items={[page < 2 ? '↓ ' + PAGES[page + 1] : '', page > 0 ? '↑ ' + PAGES[page - 1] : '', 'OK Select', 'Esc Back'].filter(Boolean)} />
+      <Hints items={[page < PAGES.length - 1 ? '↓ ' + PAGES[page + 1] : '', page > 0 ? '↑ ' + PAGES[page - 1] : '', 'OK Select', 'Esc Back'].filter(Boolean)} />
       </div>
     </div>
   )

@@ -8,11 +8,11 @@ import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
 import { ArtCard, Crossfade, Clock, Hints, Loading, Poster, useWarm } from '../ui.jsx'
 
-const POSTER_STEP = 184
+const POSTER_STEP = 144
 const FEATURED = 6 // the card cycles through this many items while the menu has focus
 
 const MENU = [
-  { id: 'movie', label: 'Films', preview: 'movie' },
+  { id: 'movie', label: 'Movies', preview: 'movie' },
   { id: 'tv', label: 'TV', preview: 'tv' },
   { id: 'search', label: 'Search', preview: 'all' },
   { id: 'settings', label: 'Settings', preview: 'all' },
@@ -46,7 +46,7 @@ export default function MenuHome({ active, nav }) {
   // Slowly cycle the featured artwork while the menu has focus.
   useEffect(() => {
     if (inRail || !items) return
-    const t = setInterval(() => setFeat((f) => f + 1), 9000)
+    const t = setInterval(() => setFeat((f) => f + 1), 14000)
     return () => clearInterval(t)
   }, [inRail, sel, !!items])
 
@@ -87,15 +87,15 @@ export default function MenuHome({ active, nav }) {
       </div>
 
       <div className="rows">
-        <div className="row on" style={{ height: 330 }}>
+        <div className="row on" style={{ height: 270 }}>
           <div className="row-label">
             <span>{rowDef.label === 'Mirror' ? m.label : rowDef.label} / {rowDef.title} this week</span>
             {inRail && <span className="count">{col + 1} / {items.length}</span>}
           </div>
           <div className="rail">
-            <div className="rail-in" style={{ transform: 'translateX(' + -(inRail ? Math.max(0, col - 2) : 0) * POSTER_STEP + 'px)' }}>
+            <div className="rail-in" style={{ transform: 'translateX(' + -(inRail ? Math.max(0, col - 4) : 0) * POSTER_STEP + 'px)' }}>
               {items.map((it, ci) => (
-                <Poster key={it.type + it.id} it={it} focus={inRail && ci === col} near={Math.abs(ci - (inRail ? col : 0)) <= 10} />
+                <Poster key={it.type + it.id} it={it} focus={inRail && ci === col} near={Math.abs(ci - (inRail ? col : 0)) <= 14} />
               ))}
             </div>
           </div>

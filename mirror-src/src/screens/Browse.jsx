@@ -1,4 +1,4 @@
-// Browse (Films or TV): blurred full-screen backdrop, artwork card for the focused item, info on the right,
+// Browse (Movies or TV): blurred full-screen backdrop, artwork card for the focused item, info on the right,
 // poster rows underneath. Up/Down = row, Left/Right = item, OK = Details (the card expands), Back = menu.
 import React, { useEffect, useRef, useState } from 'react'
 import { getBrowse, peekBrowse } from '../api.js'
@@ -6,8 +6,8 @@ import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
 import { ArtCard, Crossfade, Clock, Hints, Loading, Poster, useWarm } from '../ui.jsx'
 
-const POSTER_STEP = 184 // 160 wide + 24 gap
-const ROW_H = 330
+const POSTER_STEP = 144 // 120 wide + 24 gap
+const ROW_H = 270
 
 export default function Browse({ section, active, nav }) {
   const [rows, setRows] = useState(() => peekBrowse(section))
@@ -52,7 +52,7 @@ export default function Browse({ section, active, nav }) {
         <Clock />
         <div className="info" key={item.type + item.id}>
           <h1>{item.title}</h1>
-          <div className="meta">{[item.year, item.type === 'tv' ? 'TV' : 'Film', item.rating ? '★ ' + item.rating.toFixed(1) : ''].filter(Boolean).join(' · ')}</div>
+          <div className="meta">{[item.year, item.type === 'tv' ? 'TV' : 'Movie', item.rating ? '★ ' + item.rating.toFixed(1) : ''].filter(Boolean).join(' · ')}</div>
           <div className="genres">{item.genres.join(' / ')}</div>
           <p className="overview clamp4">{item.overview}</p>
         </div>
@@ -66,9 +66,9 @@ export default function Browse({ section, active, nav }) {
               {ri === row && <span className="count">{cols[ri] + 1} / {r.items.length}</span>}
             </div>
             <div className="rail">
-              <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, cols[ri] - 2) * POSTER_STEP + 'px)' }}>
+              <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, cols[ri] - 4) * POSTER_STEP + 'px)' }}>
                 {r.items.map((it, ci) => (
-                  <Poster key={it.type + it.id} it={it} focus={ri === row && ci === cols[ri]} near={Math.abs(ci - cols[ri]) <= 10 && Math.abs(ri - row) <= 1} />
+                  <Poster key={it.type + it.id} it={it} focus={ri === row && ci === cols[ri]} near={Math.abs(ci - cols[ri]) <= 14 && Math.abs(ri - row) <= 1} />
                 ))}
               </div>
             </div>

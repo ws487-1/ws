@@ -20,7 +20,7 @@ export function Crossfade({ src, className = '', onReady, instant }) {
       if (latest.current !== src) return
       setLayers((l) => (l.length && l[l.length - 1].src === src ? l : [...l.slice(-1), { src, id: ++n.current }]))
       ready.current && ready.current(src)
-      setTimeout(() => setLayers((l) => l.slice(-1)), 900)
+      setTimeout(() => setLayers((l) => l.slice(-1)), 1500)
     }
     im.src = src
   }, [src])

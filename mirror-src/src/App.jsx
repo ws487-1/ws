@@ -16,6 +16,9 @@ import { img } from './api.js'
 
 const FULL = { x: 0, y: 0, w: 1920, h: 1080 }
 const FLY_MS = 460
+const SHADE_MS = 420 // Details' gradient fades in over the last part of the expand
+const SHADE_DELAY = 180
+const CLOSE_DELAY = 160 // on Back the gradient fades out first, then the image shrinks
 
 let uid = 0
 const entry = (e) => ({ ...e, uid: ++uid })
@@ -66,19 +69,22 @@ function Fly({ fly, onEnd }) {
   }, [])
   useEffect(() => {
     if (!go) return
-    const t = setTimeout(() => end.current(), FLY_MS + 30)
+    const t = setTimeout(() => end.current(), fly.dir === 'open' ? SHADE_DELAY + SHADE_MS + 30 : CLOSE_DELAY + FLY_MS + 30)
     return () => clearTimeout(t)
   }, [go])
+  const delay = fly.dir === 'close' ? CLOSE_DELAY : 0
   const r = go ? fly.to : fly.from
+  const ease = FLY_MS + 'ms cubic-bezier(.4,0,.2,1) ' + delay + 'ms'
   const style = {
     left: r.x, top: r.y, width: r.w, height: r.h,
     borderRadius: r === FULL ? 0 : 4,
-    transition: go ? 'left ' + FLY_MS + 'ms cubic-bezier(.4,0,.2,1), top ' + FLY_MS + 'ms cubic-bezier(.4,0,.2,1), width ' + FLY_MS + 'ms cubic-bezier(.4,0,.2,1), height ' + FLY_MS + 'ms cubic-bezier(.4,0,.2,1), border-radius ' + FLY_MS + 'ms ease' : 'none',
+    transition: go ? ['left', 'top', 'width', 'height'].map((p) => p + ' ' + ease).join(', ') + ', border-radius ' + FLY_MS + 'ms ease ' + delay + 'ms' : 'none',
     zIndex: fly.z,
   }
   return (
     <div className="fly" style={style}>
       <img src={fly.src} alt="" />
+      {fly.dir === 'open' && <div className={'fly-shade' + (go ? ' go' : '')} />}
     </div>
   )
 }

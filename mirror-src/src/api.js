@@ -71,7 +71,7 @@ export function normalize(x, type) {
 
 // Browse sections. 'all' only feeds the previews on the menu screen.
 const SECTIONS = {
-  movie: { label: 'Films', rows: [
+  movie: { label: 'Movies', rows: [
     { id: 'trending', title: 'Trending', path: '/trending/movie/week', type: 'movie' },
     { id: 'popular', title: 'Popular', path: '/movie/popular', type: 'movie', params: { region: 'GB' } },
     { id: 'top', title: 'Top rated', path: '/movie/top_rated', type: 'movie', params: { region: 'GB' } },
