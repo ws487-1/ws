@@ -15,6 +15,7 @@ const MENU = [
   { id: 'movie', label: 'Movies', preview: 'movie' },
   { id: 'tv', label: 'TV', preview: 'tv' },
   { id: 'search', label: 'Search', preview: 'all' },
+  { id: 'saved', label: 'Saved', preview: 'all' },
   { id: 'settings', label: 'Settings', preview: 'all' },
 ]
 
@@ -58,7 +59,9 @@ export default function MenuHome({ active, nav }) {
       if (k === 'right') { setCol(clamp(feat % Math.min(FEATURED, items.length), 0, items.length - 1)); setInRail(true) }
       if (k === 'ok') {
         if (m.id === 'movie' || m.id === 'tv') nav.push({ name: 'browse', section: m.id, start: shown, fromMenu: !inRail })
-        else nav.push({ name: 'placeholder', title: m.label })
+        else if (m.id === 'search') nav.push({ name: 'search' })
+        else if (m.id === 'saved') nav.push({ name: 'browse', section: 'saved' })
+        else nav.push({ name: 'settings' })
       }
     } else {
       if (k === 'up' || k === 'back') { setFeat(col % Math.min(FEATURED, items.length)); setInRail(false) }

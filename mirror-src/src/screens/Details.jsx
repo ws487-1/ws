@@ -9,6 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { getDetails, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
 import { Crossfade, FadeImg, LateLogo, Loading, runtimeText } from '../ui.jsx'
+import { useLibrary, toggleSaved } from '../library.js'
 
 const TABS_SHOWN = 8
 const PAGES_MOVIE = ['Overview', 'Cast & details', 'More like this']
@@ -30,6 +31,8 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const prog = type === 'tv' ? PROGRESS['tv:' + id] : null
   const [eps, setEps] = useState({}) // season number -> episodes
   const moreEls = useRef([])
+  const lib = useLibrary()
+  const saved = lib.saved.some((x) => x.type === type && x.id === id)
 
   const load = () => {
     setError('')
@@ -61,7 +64,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
     if (d.similar.length) r.push('more')
     return r
   }, [d, type])
-  const lens = { actions: type === 'tv' ? 2 : 1, seasons: d?.seasons.length || 0, episodes: episodes.length, cast: d?.cast.length || 0, more: d?.similar.length || 0 }
+  const lens = { actions: (type === 'tv' ? 2 : 1) + 1, seasons: d?.seasons.length || 0, episodes: episodes.length, cast: d?.cast.length || 0, more: d?.similar.length || 0 }
   const cur = rowIds[row]
   useEffect(() => {
     if (cur === 'more' && d) for (const k of [0, 1, -1, 2, 3]) d.similar[cols.more + k] && warm(d.similar[cols.more + k])
@@ -86,11 +89,15 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
     }
     if (cur === 'actions') {
       // Down from the buttons never opens Episodes (only OK on the Episodes button does); it goes to the next section.
-      if (tv && k === 'down' && cols.actions === 0) return setCols((c) => ({ ...c, actions: 1 }))
-      if (tv && k === 'up') return cols.actions === 1 ? setCols((c) => ({ ...c, actions: 0 })) : undefined
+      // Up/Down move between the buttons (Play, [Episodes,] Save). Down from the last button goes to the next section,
+      // never to Episodes (only OK on the Episodes button opens that).
+      const lastBtn = lens.actions - 1
+      if (k === 'down' && cols.actions < lastBtn) return setCols((c) => ({ ...c, actions: c.actions + 1 }))
+      if (k === 'up') return cols.actions > 0 ? setCols((c) => ({ ...c, actions: c.actions - 1 })) : undefined
       if (k === 'down') { let n = row + 1; while (rowIds[n] === 'episodes') n++; return setRow(Math.min(n, rowIds.length - 1)) }
       if (k === 'ok') {
         if (tv && cols.actions === 1) return goEpisodes()
+        if (cols.actions === (tv ? 2 : 1)) return toggleSaved(d || seed)
         return nav.push(sourcesFor(tv ? (prog ? { season: prog.season, n: prog.episode, runtime: 0 } : firstEp || episodes[0]) : null))
       }
       return
@@ -115,6 +122,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
       setCols((c) => ({ ...c, [cur]: clamp(c[cur] + dx, 0, Math.max(0, lens[cur] - 1)) }))
     }
     if (k === 'ok' && cur === 'more') nav.open(d.similar[cols.more], moreEls.current[cols.more])
+    if (k === 'ok' && cur === 'cast' && d.cast[cols.cast]) nav.push({ name: 'person', id: d.cast[cols.cast].id })
   })
 
   const x = d || seed
@@ -147,6 +155,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <div className="tbtns">
             <div className={'tbtn' + (cur === 'actions' && cols.actions === 0 ? ' on' : '')}><span>{playLabel}</span></div>
             {tv && <div className={'tbtn' + (cur === 'actions' && cols.actions === 1 ? ' on' : '')}><span>Episodes</span></div>}
+            <div className={'tbtn' + (cur === 'actions' && cols.actions === (tv ? 2 : 1) ? ' on' : '')}><span>{saved ? 'Saved' : 'Save'}</span></div>
           </div>
 
         </section>

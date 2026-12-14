@@ -189,3 +189,105 @@ export async function getSeason(tvId, n) {
     aired: e.air_date || '',
   }))
 }
+
+
+// ---------- Catalogs (Movies / TV browse rows) ----------
+// Each row: { id, title, path, type, params }. Rows load on demand (lazy) and page to the right.
+const G_MOVIE = [['Action', 28], ['Comedy', 35], ['Sci-Fi', 878], ['Thriller', 53], ['Horror', 27], ['Drama', 18], ['Animation', 16], ['Crime', 80], ['Romance', 10749], ['Documentary', 99], ['Adventure', 12], ['Fantasy', 14]]
+const G_TV = [['Drama', 18], ['Comedy', 35], ['Crime', 80], ['Sci-Fi & Fantasy', 10765], ['Mystery', 9648], ['Animation', 16], ['Action & Adventure', 10759], ['Documentary', 99], ['Reality', 10764], ['Family', 10751]]
+export function catalogRows(section) {
+  if (section === 'movie') return [
+    { id: 'trending', title: 'Trending', path: '/trending/movie/week', type: 'movie' },
+    { id: 'popular', title: 'Popular', path: '/movie/popular', type: 'movie', params: { region: 'GB' } },
+    { id: 'top', title: 'Top rated', path: '/movie/top_rated', type: 'movie', params: { region: 'GB' } },
+    { id: 'now', title: 'In cinemas', path: '/movie/now_playing', type: 'movie', params: { region: 'GB' } },
+    { id: 'upcoming', title: 'Upcoming', path: '/movie/upcoming', type: 'movie', params: { region: 'GB' } },
+    ...G_MOVIE.map(([n, id]) => ({ id: 'g' + id, title: n, path: '/discover/movie', type: 'movie', params: { with_genres: id, sort_by: 'popularity.desc', 'vote_count.gte': 50 } })),
+  ]
+  return [
+    { id: 'trending', title: 'Trending', path: '/trending/tv/week', type: 'tv' },
+    { id: 'popular', title: 'Popular', path: '/tv/popular', type: 'tv' },
+    { id: 'top', title: 'Top rated', path: '/tv/top_rated', type: 'tv' },
+    { id: 'air', title: 'On the air', path: '/tv/on_the_air', type: 'tv' },
+    { id: 'today', title: 'Airing today', path: '/tv/airing_today', type: 'tv' },
+    ...G_TV.map(([n, id]) => ({ id: 'g' + id, title: n, path: '/discover/tv', type: 'tv', params: { with_genres: id, sort_by: 'popularity.desc', 'vote_count.gte': 30 } })),
+  ]
+}
+
+const usable = (x, type) => x.poster_path && x.backdrop_path && (x.media_type || type) !== 'person'
+
+// One page of a catalog row. Returns { items, page, totalPages }.
+export async function getRowPage(def, page = 1) {
+  const [g, d] = await Promise.all([genres(), tmdb(def.path, { ...(def.params || {}), page })])
+  return {
+    page,
+    totalPages: Math.min(d.total_pages || 1, 20),
+    items: (d.results || []).filter((x) => usable(x, def.type)).map((x) => {
+      const n = normalize(x, def.type)
+      n.genres = n.genreIds.map((id) => g[id]).filter(Boolean).slice(0, 3)
+      return n
+    }),
+  }
+}
+
+// ---------- Search ----------
+// Movies, TV and people matching q. People need a profile photo.
+export async function searchMulti(q) {
+  const [g, d] = await Promise.all([genres(), tmdb('/search/multi', { query: q })])
+  const out = []
+  for (const x of d.results || []) {
+    if (x.media_type === 'person') {
+      if (x.profile_path) out.push({ id: x.id, type: 'person', title: x.name, profile: x.profile_path, knownFor: (x.known_for || []).map((k) => k.title || k.name).filter(Boolean).slice(0, 3), backdrop: (x.known_for || []).find((k) => k.backdrop_path)?.backdrop_path || null })
+    } else if ((x.media_type === 'movie' || x.media_type === 'tv') && x.poster_path) {
+      const n = normalize(x, x.media_type)
+      n.genres = n.genreIds.map((id) => g[id]).filter(Boolean).slice(0, 3)
+      out.push(n)
+    }
+  }
+  return out
+}
+export async function getTrendingAll() {
+  const [g, d] = await Promise.all([genres(), tmdb('/trending/all/week')])
+  return (d.results || []).filter((x) => usable(x, null)).map((x) => {
+    const n = normalize(x, x.media_type)
+    n.genres = n.genreIds.map((id) => g[id]).filter(Boolean).slice(0, 3)
+    return n
+  })
+}
+
+// ---------- People ----------
+export async function getPerson(id) {
+  const [g, p] = await Promise.all([genres(), tmdb('/person/' + id, { append_to_response: 'combined_credits' })])
+  const credits = (p.combined_credits?.cast || []).concat((p.combined_credits?.crew || []).filter((c) => ['Director', 'Creator', 'Writer', 'Screenplay'].includes(c.job)))
+  const seen = new Set()
+  const all = []
+  for (const c of credits) {
+    const t = c.media_type
+    if ((t !== 'movie' && t !== 'tv') || !c.poster_path) continue
+    const k = t + ':' + c.id
+    if (seen.has(k)) continue
+    seen.add(k)
+    const n = normalize(c, t)
+    n.genres = n.genreIds.map((id) => g[id]).filter(Boolean).slice(0, 3)
+    n.popularity = c.popularity || 0
+    n.date = c.release_date || c.first_air_date || ''
+    n.role = c.character && c.character !== 'Self' && !/^Self\b/.test(c.character) ? c.character : c.character ? 'Self' : c.job || ''
+    n.talk = (c.genre_ids || []).some((id) => id === 10767 || id === 10763)
+    all.push(n)
+  }
+  const known = [...all].filter((x) => !x.talk && x.role !== 'Self').sort((a, b) => b.popularity - a.popularity)
+  return {
+    id: p.id,
+    name: p.name,
+    bio: p.biography || '',
+    born: p.birthday || '',
+    died: p.deathday || '',
+    place: p.place_of_birth || '',
+    department: p.known_for_department || '',
+    profile: p.profile_path,
+    backdrop: known.find((k) => k.backdrop)?.backdrop || null,
+    knownFor: (known.filter((k) => k.backdrop).length ? known.filter((k) => k.backdrop) : known).slice(0, 6),
+    movies: all.filter((x) => x.type === 'movie'),
+    tv: all.filter((x) => x.type === 'tv'),
+  }
+}

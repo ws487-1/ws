@@ -115,3 +115,12 @@ Processing (ffmpeg, script kept at /workspace/mirror/sounds-src/process.py): tri
 - Deep (default): nav bong_001, select maximize_008, back minimize_008, type rollover6 (UI Audio), greet maximize_006, error error_005.
 - Glass: nav rollover6, select question_004, back minimize_006, type drop_003, greet question_004, error error_006.
 - Pulse: nav drop_003, select confirmation_001, back select_006, type bong_001, greet confirmation_001, error error_008.
+
+## Round 5, phase 3: catalogs, search, saved, people, settings, greeting
+- **Catalogs** (Movies / TV from Home): Movies rows Trending, Popular, Top rated, In cinemas, Upcoming + 12 genre rows; TV rows Trending, Popular, Top rated, On the air, Airing today + 10 genre rows. Rows load lazily (current + next two). Moving right within 6 of the end loads the next TMDB page (up to 20 pages). Empty rows are skipped on Up/Down.
+- **Search** (Home > Search): on-screen keyboard (arrows + OK), physical keyboard typing also works. Results from TMDB multi search (movies, TV, people), debounced 300ms. Right from the keyboard's edge goes to results; Left from the first result returns to the keyboard. Backspace deletes a letter while the keyboard is focused (goes back when empty). OK on a result opens Details, OK on a person opens their page. Empty state: trending this week + recent searches (Down from trending reaches them, OK re-runs one). Typing plays the type sound.
+- **Saved**: Details has a Save / Saved text button under Play (and Episodes). Saved titles persist in localStorage (`mirror.saved`). Home menu has a Saved entry that shows them as a row.
+- **People**: on Cast & details, OK on a cast member opens their page: backdrop from their best-known title, photo, bio, known for, Movies and TV rows, and a Popular / Newest sort toggle (last row, OK or Left/Right switches). OK on a title opens its Details; Backspace walks back through the history.
+- **Settings**: Sounds, Volume, Sound set, Try the sound sets, Greeting on/off, Your name (on-screen keyboard or physical typing), Clear saved titles and recent searches, Credits.
+- **Greeting**: first load of a session only, if enabled. Black screen, soft tone, "Good evening, Will." (time of day: morning before 12, afternoon before 18, otherwise evening), fades into Home in about 2.3s, any key skips it.
+- No on-screen key or control hints anywhere.

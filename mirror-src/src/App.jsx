@@ -11,6 +11,9 @@ import Browse from './screens/Browse.jsx'
 import Placeholder from './screens/Placeholder.jsx'
 import Settings from './screens/Settings.jsx'
 import { installKeySounds } from './sound.js'
+import Search from './screens/Search.jsx'
+import Person from './screens/Person.jsx'
+import Greeting from './Greeting.jsx'
 import Details from './screens/Details.jsx'
 import SourcePicker from './screens/SourcePicker.jsx'
 import PlayerOverlay from './screens/PlayerOverlay.jsx'
@@ -155,13 +158,17 @@ export default function App() {
             <div key={e.uid} className={'layer' + (visible ? '' : ' hidden')} style={{ zIndex: 10 + i * 10 }}>
               {e.name === 'menu' && <MenuHome {...p} />}
               {e.name === 'browse' && <Browse {...p} />}
-              {e.name === 'placeholder' && (e.title === 'Settings' ? <Settings {...p} /> : <Placeholder {...p} />)}
+              {e.name === 'placeholder' && <Placeholder {...p} />}
+              {e.name === 'settings' && <Settings {...p} />}
+              {e.name === 'search' && <Search {...p} />}
+              {e.name === 'person' && <Person {...p} />}
               {e.name === 'details' && <Details {...p} />}
               {e.name === 'sources' && <SourcePicker {...p} />}
               {e.name === 'player' && <PlayerOverlay {...p} />}
             </div>
           )
         })}
+        <Greeting />
         {fly && <Fly key={fly.uid + fly.dir} fly={fly} onEnd={flyEnd} />}
       </div>
     </div>
