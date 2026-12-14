@@ -59,7 +59,7 @@ function Fly({ fly, onEnd }) {
   }, [])
   useEffect(() => {
     if (!go) return
-    const t = setTimeout(() => end.current(), fly.dir === 'open' ? SHADE_DELAY + SHADE_MS + 30 : CLOSE_DELAY + FLY_MS + 30)
+    const t = setTimeout(() => end.current(), fly.dir === 'open' ? SHADE_DELAY + SHADE_MS + 30 : CLOSE_DELAY + FLY_MS + 160)
     return () => clearTimeout(t)
   }, [go])
   const delay = fly.dir === 'close' ? CLOSE_DELAY : 0
@@ -72,9 +72,12 @@ function Fly({ fly, onEnd }) {
     zIndex: fly.z,
   }
   return (
-    <div className="fly" style={style}>
+    <div className={'fly ' + fly.dir} style={style}>
       <img src={fly.src} alt="" />
-      {fly.dir === 'open' && <div className={'fly-shade' + (go ? ' go' : '')} />}
+      {/* open: the card's own light shade starts on, and cross-blends into the Details shade.
+          close: the reverse, so the shade never lifts between Details and the card. */}
+      <div className={'fly-art' + (go ? ' go' : '')} />
+      <div className={'fly-shade' + (go ? ' go' : '')} />
     </div>
   )
 }

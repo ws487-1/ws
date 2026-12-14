@@ -85,9 +85,10 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
       return nav.pop()
     }
     if (cur === 'actions') {
-      if (tv && k === 'down') return cols.actions === 0 ? setCols((c) => ({ ...c, actions: 1 })) : goEpisodes()
+      // Down from the buttons never opens Episodes (only OK on the Episodes button does); it goes to the next section.
+      if (tv && k === 'down' && cols.actions === 0) return setCols((c) => ({ ...c, actions: 1 }))
       if (tv && k === 'up') return cols.actions === 1 ? setCols((c) => ({ ...c, actions: 0 })) : undefined
-      if (k === 'down') return setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
+      if (k === 'down') { let n = row + 1; while (rowIds[n] === 'episodes') n++; return setRow(Math.min(n, rowIds.length - 1)) }
       if (k === 'ok') {
         if (tv && cols.actions === 1) return goEpisodes()
         return nav.push(sourcesFor(tv ? (prog ? { season: prog.season, n: prog.episode, runtime: 0 } : firstEp || episodes[0]) : null))
@@ -95,17 +96,20 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
       return
     }
     if (cur === 'episodes') {
-      if (k === 'up') return cols.episodes === 0 ? setRow(0) : setCols((c) => ({ ...c, episodes: c.episodes - 1 }))
-      if (k === 'down') {
-        if (cols.episodes < episodes.length - 1) return setCols((c) => ({ ...c, episodes: c.episodes + 1 }))
-        return setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
-      }
+      if (k === 'up' && cols.episodes > 0) return setCols((c) => ({ ...c, episodes: c.episodes - 1 }))
+      if (k === 'down' && cols.episodes < episodes.length - 1) return setCols((c) => ({ ...c, episodes: c.episodes + 1 }))
+      if (k === 'up' || k === 'down') return
       if (k === 'left' || k === 'right') return seasonStep(k === 'left' ? -1 : 1)
       if (k === 'ok' && ep) return nav.push(sourcesFor(ep))
       return
     }
-    if (k === 'up') return setRow((r) => clamp(r - 1, 0, rowIds.length - 1))
-    if (k === 'down') return setRow((r) => clamp(r + 1, 0, rowIds.length - 1))
+    // the Episodes page is skipped when moving between sections
+    if (k === 'up' || k === 'down') {
+      const step = k === 'up' ? -1 : 1
+      let n = row + step
+      while (rowIds[n] === 'episodes') n += step
+      return setRow(clamp(n, 0, rowIds.length - 1))
+    }
     if (k === 'left' || k === 'right') {
       const dx = k === 'left' ? -1 : 1
       setCols((c) => ({ ...c, [cur]: clamp(c[cur] + dx, 0, Math.max(0, lens[cur] - 1)) }))
@@ -116,7 +120,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const x = d || seed
   const tv = type === 'tv'
   if (!x) return <div className="screen"><Loading error={error} onRetry={load} /></div>
-  const playLabel = tv ? (prog ? 'Resume S' + prog.season + ' E' + prog.episode : 'Play' + (firstEp ? ' S' + firstEp.season + ' E' + firstEp.n : '')) : 'Play'
+  const playLabel = tv && prog ? 'Resume S' + prog.season + ' E' + prog.episode : 'Play'
   const meta = d
     ? tv
       ? [d.year + (d.lastYear && d.lastYear !== d.year ? ' to ' + d.lastYear : ''), d.seasonCount + (d.seasonCount === 1 ? ' season' : ' seasons'), d.cert].filter(Boolean)
@@ -255,7 +259,6 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <span key={p} className={i === page ? 'on' : ''}>{p}</span>
         ))}
       </div>
-      <Hints items={[page < PAGES.length - 1 ? '↓ ' + PAGES[page + 1] : '', page > 0 ? '↑ ' + PAGES[page - 1] : '', 'OK Select', 'Backspace Back'].filter(Boolean)} />
       </div>
     </div>
   )

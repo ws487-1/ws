@@ -7,6 +7,7 @@
   --ink10: rgba(239,239,239,.1);
   --focus: #fff;
   --ease: cubic-bezier(.22,.7,.2,1);
+  --spring: cubic-bezier(.3,1.45,.5,1); /* slight overshoot */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; background: #000; overflow: hidden; }
@@ -25,7 +26,7 @@ body { font-family: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif; font-w
 
 /* ---------- shared ---------- */
 .xfade { position: absolute; inset: 0; overflow: hidden; }
-.xfade img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.xfade img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .42s ease; }
 .xfade img.on { opacity: 1; }
 .xfade img.instant, .xfade.instant img { transition: none; }
 img.fade { opacity: 0; transition: opacity .5s ease; }
@@ -87,16 +88,21 @@ img.fade.fast { transition-duration: .12s; }
 .row.on .row-label span:first-child { color: var(--ink); font-weight: 400; }
 .row-label .count { font-size: 20px; color: var(--ink45); }
 .rail { margin: -12px; padding: 12px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent); mask-image: linear-gradient(90deg, #000 94%, transparent); }
-.rail-in { display: flex; gap: 24px; transition: transform .45s var(--ease); }
+.rail-in { display: flex; gap: 24px; transition: transform .42s var(--spring); }
 .poster { flex: 0 0 120px; width: 120px; height: 180px; border-radius: 4px; background: #111; }
 .poster img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
-/* experiment: dim every poster except the highlighted one */
-.poster { transition: filter .35s ease, opacity .35s ease; filter: brightness(.5); }
-.poster.lit { filter: brightness(1); }
+/* dim every poster except the highlighted one; the highlighted one expands a little and brightens slightly. No outline. */
+.poster { transition: filter .3s ease, transform .42s var(--spring), opacity .3s ease; filter: brightness(.5); }
+.poster.lit { filter: brightness(1.06); transform: scale(1.08); position: relative; z-index: 2; }
+.poster.focusable::after { display: none; }
+.more-img.focusable::after { display: none; }
+.more-img { transition: transform .42s var(--spring), filter .3s ease; filter: brightness(.6); }
+.more-img.focus { transform: scale(1.05); filter: brightness(1.06); }
 
 /* ---------- Details ---------- */
 .dt-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.78) 34%, rgba(0,0,0,.12) 72%, rgba(0,0,0,0) 100%), linear-gradient(0deg, rgba(0,0,0,.8), transparent 32%); transition: background .6s ease; }
-.details.deep .dt-shade { background: rgba(0,0,0,.74); }
+.dt-shade::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.74); opacity: 0; transition: opacity .6s ease; }
+.details.deep .dt-shade::after { opacity: 1; }
 .details.deep .bg-full { filter: blur(24px); transform: scale(1.06); }
 .bg-full { transition: filter .6s ease, transform .6s ease; }
 .details.screen { animation: none; background: #000; }
@@ -104,7 +110,7 @@ img.fade.fast { transition-duration: .12s; }
 @keyframes blackIn { from { background-color: rgba(0,0,0,0); } to { background-color: #000; } }
 .details.ph-closing { background: transparent; transition: background-color .16s ease; }
 .dt-c { transition: opacity .4s ease; }
-.dt-shade.dt-c { transition: background .6s ease; } /* appears instantly once the expand has finished: the Fly carries it until then */
+.dt-shade.dt-c { transition: none; } /* appears instantly once the expand has finished: the Fly carries it until then */
 .details.ph-closing .dt-shade.dt-c { opacity: 0; transition: opacity .32s ease; }
 .ph-opening .dt-c { opacity: 0; transition: none; }
 .ph-closing .dt-c { opacity: 0; transition: opacity .18s ease; }
@@ -223,8 +229,16 @@ img.fade.fast { transition-duration: .12s; }
 .placeholder p { position: absolute; left: 96px; top: 280px; font-size: 26px; color: var(--ink60); max-width: 800px; line-height: 1.5; }
 
 /* Fly: the Details gradient rides on the moving image so it can fade in during the expand */
-.fly-shade { position: absolute; inset: 0; opacity: 0; transition: opacity 420ms ease 180ms; background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.78) 34%, rgba(0,0,0,.12) 72%, rgba(0,0,0,0) 100%), linear-gradient(0deg, rgba(0,0,0,.8), transparent 32%); }
-.fly-shade.go { opacity: 1; }
+.fly-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.78) 34%, rgba(0,0,0,.12) 72%, rgba(0,0,0,0) 100%), linear-gradient(0deg, rgba(0,0,0,.8), transparent 32%); }
+.fly-art { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.55), transparent 45%), linear-gradient(0deg, rgba(0,0,0,.5), transparent 40%); }
+.fly.open .fly-art { opacity: 1; }
+.fly.open .fly-art.go { opacity: 0; transition: opacity 420ms ease 180ms; }
+.fly.open .fly-shade { opacity: 0; }
+.fly.open .fly-shade.go { opacity: 1; transition: opacity 420ms ease 180ms; }
+.fly.close .fly-art { opacity: 0; }
+.fly.close .fly-art.go { opacity: 1; transition: opacity 380ms ease 160ms; }
+.fly.close .fly-shade { opacity: 1; }
+.fly.close .fly-shade.go { opacity: 0; transition: opacity 380ms ease 160ms; }
 
 /* ---------- Details: episodes page (TV), vertical list ---------- */
 .eps-pg .eps-side { position: absolute; left: 96px; top: 110px; width: 380px; }
@@ -258,3 +272,13 @@ img.fade.fast { transition-duration: .12s; }
 /* Episodes: no white outline on the focused still; keep the subtle row highlight and add a small expansion */
 .ep-still { transition: transform .3s var(--ease); }
 .ep-row.on .ep-still { transform: scale(1.05); }
+
+/* Details entry: elements rise and fade in gently, one after another, once the expand lands */
+.details.ph-open .hero > * { animation: riseIn .28s var(--ease) both; }
+.details.ph-open .hero > *:nth-child(2) { animation-delay: 50ms; }
+.details.ph-open .hero > *:nth-child(3) { animation-delay: 90ms; }
+.details.ph-open .hero > *:nth-child(4) { animation-delay: 130ms; }
+.details.ph-open .hero > *:nth-child(5) { animation-delay: 170ms; }
+.details.ph-open .hero > *:nth-child(6) { animation-delay: 210ms; }
+.details.ph-open .pagebar { animation: riseIn .28s var(--ease) 200ms both; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

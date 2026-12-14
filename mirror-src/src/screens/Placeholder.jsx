@@ -10,7 +10,7 @@ export default function Placeholder({ active, nav, title }) {
       <div className="kicker">{title}</div>
       <h2>Not part of this mockup</h2>
       <p>{title === 'Search' ? 'Search will take a typed query on a TV keyboard.' : 'Settings will cover display, sources and account.'}</p>
-      <Hints items={['Backspace Back']} />
+      
     </div>
   )
 }

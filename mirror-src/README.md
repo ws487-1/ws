@@ -87,3 +87,14 @@ Details has phases: `opening` (backdrop hidden, content hidden), `open`, `closin
 - Home -> Movies/TV opens Browse on the item the preview was showing. Browse and menu screens do not fade in, and the first backdrop image is shown immediately, so the hand-off is seamless.
 - Backdrop crossfade is a stack: new image decoded before fading in, lower layers kept until the top one is fully shown.
 - Title in the info column is weight 700 at 36px. Posters are dimmed (brightness .5) except the highlighted one.
+
+## Round 5, phase 1
+- Posters: no white outline. The highlighted poster scales to 1.08 with a slight overshoot (spring ease) and brightens to 1.06; the others stay dimmed to 50%. More like this cards: same idea (scale 1.05, no outline).
+- Backdrop crossfade when flicking: 420ms (was 1.2s), still stacked and decoded first so rapid scrolling never dips. The poster rail slides with the spring ease.
+- Details entry: once the expand lands, logo, meta, genres, overview, buttons and the page bar rise 14px and fade in over 280ms, staggered 40-50ms apart.
+- Expand shade: the moving image carries the card's own light shade from the first frame and cross-blends it into the Details gradient (180ms delay, 420ms), so the shade never lifts. On Back the Details gradient stays on the moving image and cross-blends back to the card shade while it shrinks; the close now waits until that blend has finished.
+- Cast & details / Episodes / More like this: the Details gradient stays and a flat 74% black layer fades in over it (before, the gradient was swapped for the flat colour, which started from transparent: the flash).
+- Series Play button: "Play", or "Resume Sx Ey" when progress exists. Never "S1 E1".
+- Episodes: Down from the buttons goes to Cast & details. Episodes opens only with OK on the Episodes button. On the Episodes page Up at the first and Down at the last episode do nothing; Backspace returns to the overview.
+- Hints: navigation hints removed everywhere; only "F Fullscreen" remains on Home.
+- Fixed: the "Movies / Trending this week" label no longer shows for Search and Settings on Home.

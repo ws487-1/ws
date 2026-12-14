@@ -10,7 +10,7 @@ export const runtimeText = (min) => (min ? (min >= 60 ? Math.floor(min / 60) + '
 // are only dropped once the top layer has fully faded in (and only if it is still the newest image).
 // The first image is shown straight away (no fade), so a freshly mounted screen never starts from black.
 // onReady(src) fires once the new image is on screen. instant = no fade at all.
-const FADE_MS = 1200
+const FADE_MS = 420
 export function Crossfade({ src, className = '', onReady, instant }) {
   const [layers, setLayers] = useState(() => (src ? [{ src, id: 0, on: true, instant: true }] : []))
   const latest = useRef(src)

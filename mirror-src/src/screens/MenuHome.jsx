@@ -89,7 +89,7 @@ export default function MenuHome({ active, nav }) {
       <div className="rows">
         <div className="row on" style={{ height: 270 }}>
           <div className="row-label">
-            <span>{rowDef.label === 'Mirror' ? m.label : rowDef.label} / {rowDef.title} this week</span>
+            <span>{m.id === 'movie' || m.id === 'tv' ? (rowDef.label === 'Mirror' ? m.label : rowDef.label) + ' / ' + rowDef.title + ' this week' : ''}</span>
             {inRail && <span className="count">{col + 1} / {items.length}</span>}
           </div>
           <div className="rail">
@@ -102,7 +102,7 @@ export default function MenuHome({ active, nav }) {
         </div>
       </div>
 
-      <Hints items={inRail ? ['← Menu', 'OK Open'] : ['↑↓ Choose', '→ Preview', 'OK Open', 'F Fullscreen']} />
+      {!inRail && <Hints items={['F Fullscreen']} />}
     </div>
   )
 }

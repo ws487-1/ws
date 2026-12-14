@@ -94,7 +94,7 @@ export default function Browse({ section, active, nav, start }) {
         ))}
       </div>
 
-      <Hints items={['↑↓ Browse', 'OK Open', 'Backspace Menu']} />
+      
     </div>
   )
 }
