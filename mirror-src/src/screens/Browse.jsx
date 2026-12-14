@@ -15,7 +15,7 @@ const LABEL = { movie: 'Movies', tv: 'TV', saved: 'Saved' }
 export default function Browse({ section, active, nav, start }) {
   const lib = useLibrary()
   const savedMode = section === 'saved'
-  const defs = useRef(savedMode ? [{ id: 'saved', title: 'Saved' }] : catalogRows(section)).current
+  const defs = useRef(savedMode ? [{ id: 'saved', title: 'Your list' }] : catalogRows(section)).current
   const [data, setData] = useState({}) // row index -> { items, page, totalPages, loading }
   const [row, setRow] = useState(0)
   const [cols, setCols] = useState(() => defs.map(() => 0))
