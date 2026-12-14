@@ -8,7 +8,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { getDetails, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, FadeImg, Hints, LateLogo, Loading, runtimeText } from '../ui.jsx'
+import { Crossfade, FadeImg, LateLogo, Loading, runtimeText } from '../ui.jsx'
 
 const TABS_SHOWN = 8
 const PAGES_MOVIE = ['Overview', 'Cast & details', 'More like this']

@@ -89,6 +89,7 @@ Details has phases: `opening` (backdrop hidden, content hidden), `open`, `closin
 - Title in the info column is weight 700 at 36px. Posters are dimmed (brightness .5) except the highlighted one.
 
 ## Round 5, phase 1
+- Correction: the "F Fullscreen" hint is removed too. No on-screen key or control hints anywhere; F still toggles fullscreen.
 - Posters: no white outline. The highlighted poster scales to 1.08 with a slight overshoot (spring ease) and brightens to 1.06; the others stay dimmed to 50%. More like this cards: same idea (scale 1.05, no outline).
 - Backdrop crossfade when flicking: 420ms (was 1.2s), still stacked and decoded first so rapid scrolling never dips. The poster rail slides with the spring ease.
 - Details entry: once the expand lands, logo, meta, genres, overview, buttons and the page bar rise 14px and fade in over 280ms, staggered 40-50ms apart.

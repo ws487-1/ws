@@ -1,7 +1,6 @@
 // Search and Settings are placeholders in this mockup.
 import React from 'react'
 import { useRemote } from '../remote.js'
-import { Hints } from '../ui.jsx'
 
 export default function Placeholder({ active, nav, title }) {
   useRemote(active, (k) => k === 'back' && nav.pop())

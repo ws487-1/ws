@@ -2,7 +2,7 @@
 import React, { useState } from 'react'
 import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, Hints } from '../ui.jsx'
+import { Crossfade } from '../ui.jsx'
 
 const SOURCES = [
   { q: '2160p', v: 'HDR10', size: '24.1 GB', a: 'English · 5.1' },

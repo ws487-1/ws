@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { getBrowse, peekBrowse } from '../api.js'
 import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { ArtCard, Crossfade, Clock, Hints, Loading, Poster, useWarm } from '../ui.jsx'
+import { ArtCard, Crossfade, Clock, Loading, Poster, useWarm } from '../ui.jsx'
 
 const POSTER_STEP = 144
 const FEATURED = 6 // the card cycles through this many items while the menu has focus
@@ -102,7 +102,7 @@ export default function MenuHome({ active, nav }) {
         </div>
       </div>
 
-      {!inRail && <Hints items={['F Fullscreen']} />}
+
     </div>
   )
 }

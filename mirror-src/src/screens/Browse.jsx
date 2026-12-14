@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { getBrowse, peekBrowse } from '../api.js'
 import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { ArtCard, Crossfade, Clock, Hints, Loading, Poster, useWarm } from '../ui.jsx'
+import { ArtCard, Crossfade, Clock, Loading, Poster, useWarm } from '../ui.jsx'
 
 const POSTER_STEP = 144 // 120 wide + 24 gap
 const ROW_H = 270
