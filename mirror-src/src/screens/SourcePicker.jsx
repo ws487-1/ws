@@ -23,7 +23,7 @@ export default function SourcePicker({ active, nav, backdrop, title, sub, runtim
   })
   return (
     <div className="screen sources">
-      <Crossfade className="bg-blur" src={img('w1280', backdrop)} />
+      <Crossfade className="bg-blur" src={img(backdrop)} />
       <div className="bg-shade heavy" />
       <div className="src-head">
         <div className="kicker">Sources</div>

@@ -12,21 +12,29 @@ Dev: `npm run dev`. The TMDB key lives in `src/config.js` (v3 key or v4 read tok
 so it reads 1:1 as dp on a 1080p TV. Safe margin is 96px on all sides.
 
 ## Controls
-Arrow keys, Enter (OK) and Escape (Back). Nothing else is handled (`remote.js`). Maps to D-pad + select + back.
+Arrow keys, Enter (OK) and Escape (Back). Nothing else is handled by the screens (`remote.js`). Maps to D-pad + select + back.
+One extra, app-wide key: **F** toggles fullscreen (`useFullscreenKey` in `App.jsx`; no Compose equivalent needed, a TV is always fullscreen).
+Browsers use Esc to leave fullscreen. While fullscreen the app requests the Keyboard Lock API for Escape (Chrome/Edge), so Esc still
+means Back and holding Esc leaves fullscreen. Firefox/Safari have no Keyboard Lock: there Esc leaves fullscreen first, press F to re-enter.
 
 ## Navigation (`App.jsx`)
 A stack of screens. Push on open, pop on Back. Only the top screen receives key events; screens below keep their state
 (so Back returns to the same focus). Source picker is an overlay on Details; Player replaces it.
 
 ```
-Home -> Details -> (Play) Player
-                -> (Sources) SourcePicker -> (OK) Player
+Menu (entry) -> Films / TV (Browse) -> Details -> (Play) Player
+             -> Search, Settings (Placeholder)         -> (Sources) SourcePicker -> (OK) Player
+Menu preview rail -> Details
 Details -> More like this -> Details (stack grows)
 Player -> Sources button -> SourcePicker
 ```
 
 ## Screens
-- **Home** (`screens/Home.jsx`): blurred, dimmed full-screen backdrop of the focused item; large artwork card with the
+- **Menu** (`screens/MenuHome.jsx`): the entry screen, after Bald's Home. Clock and a vertical main menu (Films, TV, Search, Settings) on the right,
+  the featured artwork card of the selected section on the left (cycles through the top 6 items every 9s), and a preview rail underneath.
+  Up/Down = menu item, OK opens it. Right moves into the preview rail (Left from the first poster comes back), OK on a poster opens Details.
+  Search and Settings open a placeholder screen.
+- **Browse** (`screens/Browse.jsx`, Films or TV; was "Home"): blurred, dimmed full-screen backdrop of the focused item; large artwork card with the
   title logo; clock + info column on the right; rows of posters under it. Up/Down = row (rows slide up), Left/Right =
   item (rail slides so focus stays near the start), OK = Details. Each row remembers its own column.
 - **Details** (`screens/Details.jsx`): full backdrop. Three pages stacked vertically: Overview, Cast & details,
@@ -59,3 +67,14 @@ Details: `/{movie|tv}/{id}?append_to_response=credits,images,similar,release_dat
 Episodes: `/tv/{id}/season/{n}`.
 Images: `https://image.tmdb.org/t/p/{w185|w342|w500|w780|w1280|original}{path}`
 (posters w342, backdrops w1280 on Home and original on Details/Player, logos w500, faces w185).
+
+## Artwork and loading
+Every image is TMDB `original`. To keep focus moves smooth: neighbours of the focused item (backdrop + logo file + logo image) are
+preloaded (`useWarm`, `warm` in `api.js`); posters only load near the focus (`Poster` in `ui.jsx`). The title logo appears 40ms after the
+backdrop is on screen with a 120ms fade (`LateLogo`).
+
+## Shared-element transition
+OK on a poster expands the artwork card into the full-screen Details backdrop; Back shrinks it again (~460ms). `App.jsx` measures the card
+rectangle (canvas coordinates), then animates one `<Fly>` image (same URL, so no reload) between that rectangle and full screen.
+Details has phases: `opening` (backdrop hidden, content hidden), `open`, `closing`. In Compose this is a SharedTransitionLayout /
+`Modifier.sharedBounds` on the backdrop image.

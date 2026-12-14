@@ -2,10 +2,10 @@
 // Focus = one list of rows; each row has its own column. Up/Down changes row (and page), Left/Right moves in the row.
 //   movie rows: actions, cast, more
 //   tv rows:    actions, seasons, episodes, cast, more
-import React, { useEffect, useMemo, useState } from 'react'
-import { getDetails, getSeason, img } from '../api.js'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { getDetails, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, FadeImg, Hints, Loading, runtimeText } from '../ui.jsx'
+import { Crossfade, FadeImg, Hints, LateLogo, Loading, runtimeText } from '../ui.jsx'
 
 const TABS_SHOWN = 8
 const PAGES = ['Overview', 'Cast & details', 'More like this']
@@ -13,12 +13,13 @@ const PAGE_OF = { actions: 0, seasons: 0, episodes: 0, cast: 1, more: 2 }
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
-export default function Details({ type, id, seed, active, visible, nav }) {
+export default function Details({ type, id, seed, phase = 'open', active, nav }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
   const [row, setRow] = useState(0)
   const [cols, setCols] = useState({ actions: 0, seasons: 0, episodes: 0, cast: 0, more: 0 })
   const [eps, setEps] = useState({}) // season number -> episodes
+  const moreEls = useRef([])
 
   const load = () => {
     setError('')
@@ -47,6 +48,9 @@ export default function Details({ type, id, seed, active, visible, nav }) {
   }, [d, type])
   const lens = { actions: 2, seasons: d?.seasons.length || 0, episodes: episodes.length, cast: d?.cast.length || 0, more: d?.similar.length || 0 }
   const cur = rowIds[row]
+  useEffect(() => {
+    if (cur === 'more' && d) for (const k of [0, 1, -1, 2, 3]) d.similar[cols.more + k] && warm(d.similar[cols.more + k])
+  }, [cur, cols.more, d])
   const page = PAGE_OF[cur]
   const ep = episodes[cols.episodes]
   const tabStart = clamp(cols.seasons - 4, 0, Math.max(0, (d?.seasons.length || 0) - TABS_SHOWN))
@@ -73,7 +77,7 @@ export default function Details({ type, id, seed, active, visible, nav }) {
     if (k === 'ok') {
       if (cur === 'actions') cols.actions === 0 ? play(type === 'tv' ? episodes[0] : null) : nav.push(sourcesFor(type === 'tv' ? episodes[0] : null))
       if (cur === 'episodes' && ep) play(ep)
-      if (cur === 'more') nav.push({ name: 'details', type: d.similar[cols.more].type, id: d.similar[cols.more].id, seed: d.similar[cols.more] })
+      if (cur === 'more') nav.open(d.similar[cols.more], moreEls.current[cols.more])
     }
   })
 
@@ -89,14 +93,14 @@ export default function Details({ type, id, seed, active, visible, nav }) {
   const genres = (d ? d.genres : x.genres).join(' / ')
 
   return (
-    <div className={'screen details' + (tv ? ' tv' : '') + ' page' + page}>
-      <Crossfade className="bg-full" src={img('original', x.backdrop)} />
-      <div className="dt-shade" />
+    <div className={'screen details ph-' + phase + (tv ? ' tv' : '') + ' page' + page}>
+      <Crossfade className="bg-full" instant src={img(x.backdrop)} />
+      <div className="dt-shade dt-c" />
 
-      <div className="pages" style={{ transform: 'translateY(' + -page * 1080 + 'px)' }}>
+      <div className="pages dt-c" style={{ transform: 'translateY(' + -page * 1080 + 'px)' }}>
         {/* page 0: overview */}
         <section className="pg hero">
-          {d?.logo ? <FadeImg className="logo" src={img('w500', d.logo)} alt={x.title} /> : <h1 className="big-title">{x.title}</h1>}
+          {d ? (d.logo ? <LateLogo className="logo" show={phase === 'open'} src={img(d.logo)} alt={x.title} /> : <h1 className="big-title">{x.title}</h1>) : null}
           <div className="meta">
             {meta.join(' · ')}
             {d && d.rating > 0 && <span className="chip">TMDB {d.rating.toFixed(1)}</span>}
@@ -122,7 +126,7 @@ export default function Details({ type, id, seed, active, visible, nav }) {
                 <div className="eps-in" style={{ transform: 'translateX(' + -Math.max(0, cols.episodes - 3) * 404 + 'px)' }}>
                   {episodes.map((e, i) => (
                     <div key={e.n} className={'ep focusable' + (cur === 'episodes' && i === cols.episodes ? ' focus' : '')}>
-                      <img src={img('w500', e.still || d.backdrop)} alt="" loading="lazy" />
+                      <img src={img(e.still || d.backdrop)} alt="" loading="lazy" />
                       <div className="ep-name">{e.n} · {e.name}</div>
                     </div>
                   ))}
@@ -142,7 +146,7 @@ export default function Details({ type, id, seed, active, visible, nav }) {
 
         {/* page 1: cast & details */}
         <section className="pg cast-pg">
-          {d && <img className="side-poster" src={img('w500', d.poster)} alt="" />}
+          {d && <img className="side-poster" src={img(d.poster)} alt="" />}
           <div className="cast-main">
             <div className="kicker">Cast &amp; details</div>
             <h2>{x.title}</h2>
@@ -153,7 +157,7 @@ export default function Details({ type, id, seed, active, visible, nav }) {
                 {d?.cast.map((c, i) => (
                   <div key={c.id} className="person">
                     <div className={'face focusable round' + (cur === 'cast' && i === cols.cast ? ' focus' : '')}>
-                      <img src={img('w185', c.photo)} alt="" loading="lazy" />
+                      <img src={img(c.photo)} alt="" loading="lazy" />
                     </div>
                     <div className="pname">{c.name}</div>
                     <div className="prole">{c.role}</div>
@@ -181,8 +185,8 @@ export default function Details({ type, id, seed, active, visible, nav }) {
             <div className="more-in" style={{ transform: 'translateX(' + -Math.max(0, cols.more - 2) * 444 + 'px)' }}>
               {d?.similar.map((s, i) => (
                 <div key={s.id} className="more-card">
-                  <div className={'more-img focusable' + (cur === 'more' && i === cols.more ? ' focus' : '')}>
-                    <img src={img('w500', s.backdrop)} alt="" loading="lazy" />
+                  <div ref={(el) => (moreEls.current[i] = el)} className={'more-img focusable' + (cur === 'more' && i === cols.more ? ' focus' : '')}>
+                    <img src={img(s.backdrop)} alt="" loading="lazy" />
                   </div>
                   <div className="more-title">{s.title}</div>
                 </div>
@@ -198,12 +202,14 @@ export default function Details({ type, id, seed, active, visible, nav }) {
         </section>
       </div>
 
+      <div className="dt-c">
       <div className="pagebar">
         {PAGES.map((p, i) => (
           <span key={p} className={i === page ? 'on' : ''}>{p}</span>
         ))}
       </div>
       <Hints items={[page < 2 ? '↓ ' + PAGES[page + 1] : '', page > 0 ? '↑ ' + PAGES[page - 1] : '', 'OK Select', 'Esc Back'].filter(Boolean)} />
+      </div>
     </div>
   )
 }

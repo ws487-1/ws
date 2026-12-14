@@ -5,7 +5,21 @@ const API = 'https://api.themoviedb.org/3'
 const IMG = 'https://image.tmdb.org/t/p/'
 const isV4 = TMDB_KEY.startsWith('eyJ') // v4 read token -> Bearer header, otherwise v3 api_key
 
-export const img = (size, path) => (path ? IMG + size + path : null)
+// Max resolution only: every image in the app is TMDB "original".
+export const img = (path) => (path ? IMG + 'original' + path : null)
+
+// Fire-and-forget image warm-up so focus moves never wait on the network.
+const warmed = new Set()
+const held = []
+export function preload(url) {
+  if (!url || warmed.has(url)) return
+  warmed.add(url)
+  const i = new Image()
+  i.decoding = 'async'
+  i.src = url
+  held.push(i)
+  if (held.length > 120) held.shift()
+}
 
 const cache = new Map()
 export function tmdb(path, params = {}) {
@@ -55,18 +69,33 @@ export function normalize(x, type) {
   }
 }
 
-const ROWS = [
-  { id: 'trending', title: 'Trending', path: '/trending/all/week', type: null },
-  { id: 'films', title: 'Popular films', path: '/movie/popular', type: 'movie', params: { region: 'GB' } },
-  { id: 'tv', title: 'Popular TV', path: '/tv/popular', type: 'tv' },
-  { id: 'top', title: 'Top rated films', path: '/movie/top_rated', type: 'movie', params: { region: 'GB' } },
-]
+// Browse sections. 'all' only feeds the previews on the menu screen.
+const SECTIONS = {
+  movie: { label: 'Films', rows: [
+    { id: 'trending', title: 'Trending', path: '/trending/movie/week', type: 'movie' },
+    { id: 'popular', title: 'Popular', path: '/movie/popular', type: 'movie', params: { region: 'GB' } },
+    { id: 'top', title: 'Top rated', path: '/movie/top_rated', type: 'movie', params: { region: 'GB' } },
+    { id: 'now', title: 'In cinemas', path: '/movie/now_playing', type: 'movie', params: { region: 'GB' } },
+  ] },
+  tv: { label: 'TV', rows: [
+    { id: 'trending', title: 'Trending', path: '/trending/tv/week', type: 'tv' },
+    { id: 'popular', title: 'Popular', path: '/tv/popular', type: 'tv' },
+    { id: 'top', title: 'Top rated', path: '/tv/top_rated', type: 'tv' },
+    { id: 'air', title: 'On the air', path: '/tv/on_the_air', type: 'tv' },
+  ] },
+  all: { label: 'Mirror', rows: [{ id: 'trending', title: 'Trending', path: '/trending/all/week', type: null }] },
+}
+const browseCache = {}
+export const peekBrowse = (s) => browseCache[s] || null
 
-export async function getHome() {
-  const [g, ...res] = await Promise.all([genres(), ...ROWS.map((r) => tmdb(r.path, r.params))])
-  return ROWS.map((r, i) => ({
+export async function getBrowse(section) {
+  if (browseCache[section]) return browseCache[section]
+  const def = SECTIONS[section]
+  const [g, ...res] = await Promise.all([genres(), ...def.rows.map((r) => tmdb(r.path, r.params))])
+  const rows = def.rows.map((r, i) => ({
     id: r.id,
     title: r.title,
+    label: def.label,
     items: res[i].results
       .filter((x) => x.poster_path && x.backdrop_path && (x.media_type || r.type) !== 'person')
       .slice(0, 18)
@@ -76,14 +105,30 @@ export async function getHome() {
         return n
       }),
   }))
+  browseCache[section] = rows
+  return rows
 }
 
 // Title logo (transparent PNG) for the focused item; null when TMDB has none.
+const logoCache = new Map() // "type:id" -> path | null
+export const peekLogo = (it) => logoCache.get(it.type + ':' + it.id) // undefined = not fetched yet
 export async function getLogo(type, id) {
+  const k = type + ':' + id
+  if (logoCache.has(k)) return logoCache.get(k)
   const d = await tmdb('/' + type + '/' + id + '/images', { include_image_language: 'en,null' })
   const logos = (d.logos || []).filter((l) => l.file_path && !l.file_path.endsWith('.svg'))
   logos.sort((a, b) => (b.iso_639_1 === 'en') - (a.iso_639_1 === 'en') || b.vote_average - a.vote_average)
-  return logos[0]?.file_path || null
+  const p = logos[0]?.file_path || null
+  logoCache.set(k, p)
+  return p
+}
+
+// Warm the backdrop and the logo (file and image) of an item.
+export async function warm(it) {
+  preload(img(it.backdrop))
+  try {
+    preload(img(await getLogo(it.type, it.id)))
+  } catch (e) {}
 }
 
 function certification(d, type) {

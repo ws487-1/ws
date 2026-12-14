@@ -1,62 +1,52 @@
-// Home: blurred full-screen backdrop, big artwork for the focused item, info on the right,
-// poster rows underneath. Up/Down changes row, Left/Right moves along it, Enter opens Details.
-import React, { useEffect, useMemo, useState } from 'react'
-import { getHome, getLogo, img } from '../api.js'
+// Browse (Films or TV): blurred full-screen backdrop, artwork card for the focused item, info on the right,
+// poster rows underneath. Up/Down = row, Left/Right = item, OK = Details (the card expands), Back = menu.
+import React, { useEffect, useRef, useState } from 'react'
+import { getBrowse, peekBrowse } from '../api.js'
+import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
-import { Crossfade, FadeImg, Clock, Hints, Loading } from '../ui.jsx'
+import { ArtCard, Crossfade, Clock, Hints, Loading, Poster, useWarm } from '../ui.jsx'
 
 const POSTER_STEP = 184 // 160 wide + 24 gap
 const ROW_H = 330
 
-export default function Home({ active, visible, nav }) {
-  const [rows, setRows] = useState(null)
+export default function Browse({ section, active, nav }) {
+  const [rows, setRows] = useState(() => peekBrowse(section))
   const [error, setError] = useState('')
   const [row, setRow] = useState(0)
   const [cols, setCols] = useState([0, 0, 0, 0])
-  const [logo, setLogo] = useState(null)
+  const card = useRef(null)
 
   const load = () => {
     setError('')
-    getHome().then(setRows).catch((e) => setError(String(e.message || e)))
+    getBrowse(section).then(setRows).catch((e) => setError(String(e.message || e)))
   }
-  useEffect(load, [])
+  useEffect(() => {
+    if (!rows) load()
+  }, [])
 
   const item = rows?.[row]?.items[cols[row]]
+  useWarm(rows?.[row]?.items, cols[row])
 
-  useRemote(active && !!rows, (k) => {
+  useRemote(active, (k) => {
+    if (k === 'back') return nav.pop()
+    if (!rows) return k === 'ok' && load()
     if (k === 'up') setRow((r) => clamp(r - 1, 0, rows.length - 1))
     if (k === 'down') setRow((r) => clamp(r + 1, 0, rows.length - 1))
     if (k === 'left' || k === 'right') {
       const d = k === 'left' ? -1 : 1
       setCols((c) => c.map((v, i) => (i === row ? clamp(v + d, 0, rows[row].items.length - 1) : v)))
     }
-    if (k === 'ok' && item) nav.push({ name: 'details', type: item.type, id: item.id, seed: item })
+    if (k === 'ok' && item) nav.open(item, card.current)
   })
-
-  // Title logo for the focused item, after a short pause so fast scrolling doesn't fire requests.
-  useEffect(() => {
-    setLogo(null)
-    if (!item) return
-    let live = true
-    const t = setTimeout(() => getLogo(item.type, item.id).then((p) => live && setLogo(p)).catch(() => {}), 250)
-    return () => {
-      live = false
-      clearTimeout(t)
-    }
-  }, [item?.id, item?.type])
 
   if (!rows) return <div className="screen"><Loading error={error} onRetry={load} /></div>
 
   return (
     <div className="screen home">
-      <Crossfade className="bg-blur" src={img('w780', item.backdrop)} />
+      <Crossfade className="bg-blur" src={img(item.backdrop)} />
       <div className="bg-shade" />
 
-      <div className="home-art">
-        <Crossfade src={img('w1280', item.backdrop)} />
-        <div className="art-shade" />
-        {logo && <FadeImg key={logo} className="art-logo" src={img('w500', logo)} alt={item.title} />}
-      </div>
+      <ArtCard ref={card} item={item} />
 
       <div className="home-side">
         <Clock />
@@ -72,15 +62,13 @@ export default function Home({ active, visible, nav }) {
         {rows.map((r, ri) => (
           <div key={r.id} className={'row' + (ri === row ? ' on' : '') + (ri < row ? ' gone' : '')} style={{ height: ROW_H }}>
             <div className="row-label">
-              <span>{r.title}</span>
+              <span>{r.label} / {r.title}</span>
               {ri === row && <span className="count">{cols[ri] + 1} / {r.items.length}</span>}
             </div>
             <div className="rail">
               <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, cols[ri] - 2) * POSTER_STEP + 'px)' }}>
                 {r.items.map((it, ci) => (
-                  <div key={it.type + it.id} className={'poster focusable' + (ri === row && ci === cols[ri] ? ' focus' : '')}>
-                    <img src={img('w342', it.poster)} alt="" loading="lazy" />
-                  </div>
+                  <Poster key={it.type + it.id} it={it} focus={ri === row && ci === cols[ri]} near={Math.abs(ci - cols[ri]) <= 10 && Math.abs(ri - row) <= 1} />
                 ))}
               </div>
             </div>
@@ -88,7 +76,7 @@ export default function Home({ active, visible, nav }) {
         ))}
       </div>
 
-      <Hints items={['↑↓ Browse', 'OK Open']} />
+      <Hints items={['↑↓ Browse', 'OK Open', 'Esc Menu']} />
     </div>
   )
 }

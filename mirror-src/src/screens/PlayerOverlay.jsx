@@ -58,7 +58,7 @@ export default function PlayerOverlay({ active, nav, backdrop, title, sub, runti
   )
   return (
     <div className={'screen player' + (shown ? '' : ' idle')}>
-      <Crossfade className="bg-frame" src={img('original', backdrop)} />
+      <Crossfade className="bg-frame" src={img(backdrop)} />
       <div className="vignette" />
       <div className="osd">
         <div className="osd-title">{title}</div>
