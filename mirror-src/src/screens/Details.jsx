@@ -32,6 +32,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const prog = type === 'tv' ? PROGRESS['tv:' + id] : null
   const [eps, setEps] = useState({}) // season number -> episodes
   const moreEls = useRef([])
+  const castEls = useRef([])
   const lib = useLibrary()
   const saved = lib.saved.some((x) => x.type === type && x.id === id)
 
@@ -95,7 +96,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
       const lastBtn = lens.actions - 1
       if (k === 'down' && cols.actions < lastBtn) return setCols((c) => ({ ...c, actions: c.actions + 1 }))
       if (k === 'up') return cols.actions > 0 ? setCols((c) => ({ ...c, actions: c.actions - 1 })) : undefined
-      if (k === 'down') { let n = row + 1; while (rowIds[n] === 'episodes') n++; return setRow(Math.min(n, rowIds.length - 1)) }
+      if (k === 'down') { let n = row + 1; while (rowIds[n] === 'episodes') n++; n = Math.min(n, rowIds.length - 1); if (rowIds[n] === 'cast') setCols((c) => ({ ...c, cast: 0 })); return setRow(n) }
       if (k === 'ok') {
         if (tv && cols.actions === 1) return goEpisodes()
         if (cols.actions === (tv ? 2 : 1)) return toggleSaved(d || seed)
@@ -116,14 +117,17 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
       const step = k === 'up' ? -1 : 1
       let n = row + step
       while (rowIds[n] === 'episodes') n += step
-      return setRow(clamp(n, 0, rowIds.length - 1))
+      n = clamp(n, 0, rowIds.length - 1)
+      // Scrolling down into the cast row always lands on the first cast member.
+      if (step === 1 && rowIds[n] === 'cast' && n !== row) setCols((c) => ({ ...c, cast: 0 }))
+      return setRow(n)
     }
     if (k === 'left' || k === 'right') {
       const dx = k === 'left' ? -1 : 1
       setCols((c) => ({ ...c, [cur]: clamp(c[cur] + dx, 0, Math.max(0, lens[cur] - 1)) }))
     }
     if (k === 'ok' && cur === 'more') nav.open(d.similar[cols.more], moreEls.current[cols.more])
-    if (k === 'ok' && cur === 'cast' && d.cast[cols.cast]) nav.push({ name: 'person', id: d.cast[cols.cast].id })
+    if (k === 'ok' && cur === 'cast' && d.cast[cols.cast]) nav.push({ name: 'person', id: d.cast[cols.cast].id, fromEl: castEls.current[cols.cast] })
   })
 
   const x = d || seed
@@ -218,7 +222,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
               <div className="cast-in" style={{ transform: 'translateX(' + -Math.max(0, cols.cast - 3) * 200 + 'px)' }}>
                 {d?.cast.map((c, i) => (
                   <div key={c.id} className="person">
-                    <div className={'face focusable round' + (cur === 'cast' && i === cols.cast ? ' focus' : '')}>
+                    <div ref={(el) => (castEls.current[i] = el)} className={'face focusable round' + (cur === 'cast' && i === cols.cast ? ' focus' : '')}>
                       <Img src={img(c.photo)} loading="lazy" />
                     </div>
                     <div className="pname">{c.name}</div>

@@ -26,6 +26,7 @@ export default function Settings({ active, nav }) {
     { id: 'set', label: 'Sound set', value: SETS[s.soundSet] || 'Deep' },
     { id: 'audition', label: 'Try the sound sets', value: '' },
     { id: 'greeting', label: 'Greeting', value: s.greeting ? 'On' : 'Off' },
+    { id: 'outline', label: 'Outline highlight on posters and cast', value: s.outline ? 'On' : 'Off' },
     { id: 'name', label: 'Your name', value: s.name },
     { id: 'clear', label: 'Clear saved titles and recent searches', value: cleared },
     { id: 'credits', label: 'Credits', value: '' },
@@ -34,6 +35,7 @@ export default function Settings({ active, nav }) {
     const r = rows[i].id
     if (r === 'sounds') setSetting('sounds', !s.sounds)
     if (r === 'greeting') setSetting('greeting', !s.greeting)
+    if (r === 'outline') setSetting('outline', !s.outline)
     if (r === 'volume') {
       const k = VOL_STEPS.indexOf(VOL_STEPS.reduce((a, b) => (Math.abs(b - s.volume) < Math.abs(a - s.volume) ? b : a)))
       setSetting('volume', VOL_STEPS[clamp(k + dx, 0, VOL_STEPS.length - 1)])

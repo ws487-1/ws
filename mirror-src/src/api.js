@@ -293,5 +293,7 @@ export async function getPerson(id) {
     knownFor: (known.filter((k) => k.backdrop).length ? known.filter((k) => k.backdrop) : known).slice(0, 6),
     movies: all.filter((x) => x.type === 'movie'),
     tv: all.filter((x) => x.type === 'tv' && !x.hiddenTv),
+    // Round 6: one mixed filmography, movies and series together, talk/news/reality and 'Self' appearances removed.
+    credits: all.filter((x) => !x.talk && !x.self && !(x.genreIds || []).includes(10764)),
   }
 }

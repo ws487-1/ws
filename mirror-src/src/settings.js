@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 
 const KEY = 'mirror.settings'
-export const DEFAULTS = { sounds: true, volume: 0.5, soundSet: 'deep', greeting: true, name: 'Will' }
+export const DEFAULTS = { sounds: true, volume: 0.5, soundSet: 'deep', greeting: true, name: 'Will', outline: false }
 const listeners = new Set()
 
 export function getSettings() {

@@ -117,7 +117,7 @@ export default function Browse({ section, active, nav, start }) {
 
   if (!item) {
     return (
-      <div className="screen home">
+      <div className="screen home empty-state">
         <div className="center-note"><div>{savedMode ? 'Nothing saved yet' : 'Nothing here'}</div>{savedMode && <div className="sub">Use Save on a movie or series page.</div>}</div>
       </div>
     )

@@ -405,3 +405,37 @@ img.fade.fast { transition-duration: .12s; }
 @keyframes sinkOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(14px); } }
 /* Replace: the new screen underneath is already fully painted, so the old screen fading out reveals it directly. */
 .layer.under-leaving > .screen { animation: none; }
+
+/* ---------- Round 6 (4): cast focus = slight enlarge + subtle soft light glow underneath. No ring. ---------- */
+.face.focusable.round::after { display: none; }
+.face { transition: transform .32s var(--ease), box-shadow .32s ease, filter .32s ease; filter: brightness(.72); }
+.face.focus { transform: scale(1.07); filter: brightness(1.05); box-shadow: 0 16px 34px 4px rgba(255, 255, 255, .24), 0 6px 14px rgba(255, 255, 255, .12); z-index: 2; }
+.person:has(.face.focus) .pname { color: #fff; }
+.pname { color: var(--ink60); transition: color .25s ease; }
+/* Optional outline highlight (Settings, off by default): posters and cast photos only. */
+.outline-focus .poster.lit { outline: 3px solid rgba(255, 255, 255, .92); outline-offset: 4px; }
+.outline-focus .face.focus { outline: 3px solid rgba(255, 255, 255, .92); outline-offset: 5px; }
+/* Screens without their own backdrop (Settings, loading/empty states) stay opaque black now that the screen below is kept painted. */
+.settings, .screen:not(.home):not(.details):not(.sources):not(.player):not(.personpg):not(.search) { background: #000; }
+.empty-state, .screen:not([class*=" "]):not(.details) { background: #000; }
+
+/* ---------- Round 6 (6): person page, one mixed filmography row; bigger portrait and info ---------- */
+.personpg .p-head { top: 84px; gap: 64px; }
+.personpg .p-photo { width: 370px; height: 520px; }
+.personpg .p-info { max-width: 1240px; padding-top: 6px; }
+.personpg .p-info .kicker { font-size: 24px; }
+.personpg .p-info h1 { font-size: 88px; margin: 10px 0 24px; }
+.personpg .p-info .overview { font-size: 28px; line-height: 1.4; max-width: 1180px; }
+.personpg .p-known { margin-top: 22px; font-size: 26px; }
+.personpg .p-rows { top: 650px; }
+.personpg .p-row { height: 400px; }
+.personpg .row-label { font-size: 26px; }
+.personpg .p-cell { flex: 0 0 196px; flex-basis: 196px; }
+.personpg .p-cell .poster { width: 172px; height: 258px; }
+.personpg .p-role { font-size: 20px; width: 172px; }
+
+/* ---------- Round 6 (5): cast photo <-> person portrait shared-element morph ---------- */
+.morph { position: absolute; overflow: hidden; z-index: 1200; pointer-events: none; background: #111; }
+.morph img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.morph-src { visibility: hidden; }
+.layer.morphing .p-photo { visibility: hidden; }

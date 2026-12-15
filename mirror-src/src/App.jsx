@@ -14,6 +14,7 @@ import { installKeySounds } from './sound.js'
 import Search from './screens/Search.jsx'
 import Person from './screens/Person.jsx'
 import Greeting from './Greeting.jsx'
+import { useSettings } from './settings.js'
 import Details from './screens/Details.jsx'
 import SourcePicker from './screens/SourcePicker.jsx'
 import PlayerOverlay from './screens/PlayerOverlay.jsx'
@@ -98,6 +99,33 @@ function Fly({ fly, onEnd }) {
   )
 }
 
+// Shared-element morph for cast photo <-> person portrait (round 6, point 5).
+// The image is drawn as a cover-cropped circle at the cast photo and travels to the portrait rect (and back),
+// while the corner radius relaxes from a circle to the portrait's rounded rectangle.
+const MORPH_MS = 480
+function Morph({ m, onEnd }) {
+  const [go, setGo] = useState(false)
+  const end = useRef(onEnd)
+  end.current = onEnd
+  useEffect(() => {
+    const a = requestAnimationFrame(() => requestAnimationFrame(() => setGo(true)))
+    const t = setTimeout(() => end.current(), MORPH_MS + 60)
+    return () => { cancelAnimationFrame(a); clearTimeout(t) }
+  }, [])
+  const r = go && m.to ? m.to : m.from
+  const round = go ? m.toRound : m.fromRound
+  const ease = MORPH_MS + 'ms cubic-bezier(.4,0,.2,1)'
+  return (
+    <div className="morph" style={{
+      left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: round ? '50%' : '4px',
+      transition: go ? ['left', 'top', 'width', 'height'].map((k) => k + ' ' + ease).join(', ') + ', border-radius ' + MORPH_MS + 'ms ease, opacity .16s ease ' + (MORPH_MS - 120) + 'ms' : 'none',
+      opacity: go && m.dir === 'close' ? undefined : 1,
+    }}>
+      {m.src ? <img src={m.src} alt="" /> : <div className="morph-empty" />}
+    </div>
+  )
+}
+
 export default function App() {
   const [stack, setStack] = useState(() => [entry({ name: 'menu' })])
   const [fly, setFly] = useState(null)
@@ -119,6 +147,11 @@ export default function App() {
   }
 
   const [logoIn, setLogoIn] = useState(false)
+  const [morph, setMorph] = useState(null)
+  const morphRef = useRef(morph)
+  morphRef.current = morph
+  const settings = useSettings()
+  useEffect(() => { document.documentElement.classList.toggle('outline-focus', !!settings.outline) }, [settings.outline])
   const cardLogo = (el) => {
     if (!el) return {}
     const lg = el.querySelector('.art-logo')
@@ -129,13 +162,19 @@ export default function App() {
   }
 
   const nav = {
-    push: (e) => setStack((s) => {
+    push: (e) => {
+      if (e.name === 'person' && e.fromEl && !flyRef.current) {
+        const im = e.fromEl.querySelector('img')
+        setMorph({ dir: 'open', src: im && im.complete && im.naturalWidth ? im.src : null, from: rectOf(e.fromEl), fromRound: true, to: null, toRound: false, personId: e.id, face: e.fromEl })
+      }
+      setStack((s) => {
       const top = s[s.length - 1]
       // ignore a repeated push of the same screen (double key press)
       if (top.name === e.name && top.id === e.id && (e.name === 'person' || e.name === 'sources' || e.name === 'search' || e.name === 'settings')) return s
       if (flyRef.current) return s
       return [...s, entry(e)]
-    }),
+    })
+    },
     // Replace (Sources -> Player, Player -> Sources): the old screen stays on top and fades out over the new one,
     // which fades in underneath, so the swap crossfades instead of cutting.
     replace: (e) => {
@@ -172,6 +211,19 @@ export default function App() {
         // The close fly sits above the closing Details (as the open fly sits above everything), so the shades are
         // exactly the open shades reversed and nothing underneath can flash through.
         setFly({ uid: top.uid, dir: 'close', src: top.hero.src, from: FULL, to, z: 1000, ...lg })
+      } else if (top.name === 'person' && top.fromEl && top.fromEl.isConnected) {
+        if (s.length < 2 || top.leaving) return
+        const layers = canvas.current.querySelectorAll('.layer')
+        const ph = layers[s.length - 1] && layers[s.length - 1].querySelector('.p-photo')
+        const im = ph && ph.querySelector('img')
+        const face = top.fromEl
+        const fim = face.querySelector('img')
+        if (ph && ph.querySelector('img')) {
+          face.classList.add('morph-src')
+          setMorph({ dir: 'close', uid: top.uid, src: im && im.complete && im.naturalWidth ? im.src : (fim ? fim.src : null), from: rectOf(ph), fromRound: false, to: rectOf(face), toRound: true, face })
+        }
+        setStack((st) => st.map((e) => (e.uid === top.uid ? { ...e, leaving: true } : e)))
+        setTimeout(() => setStack((st) => st.filter((e) => e.uid !== top.uid)), 300)
       } else {
         if (s.length < 2 || top.leaving) return
         setStack((st) => st.map((e) => (e.uid === top.uid ? { ...e, leaving: true } : e)))
@@ -197,6 +249,37 @@ export default function App() {
     }
   }
 
+
+  // Open morph: start straight away from the cast photo towards the portrait's fixed place, using the cast photo
+  // until the real profile image is decoded, so the photo never blinks out while the person page loads.
+  useEffect(() => {
+    if (!morph || morph.dir !== 'open' || morph.to) return
+    if (morph.face) morph.face.classList.add('morph-src')
+    setMorph((m) => (m && m.dir === 'open' && !m.to ? { ...m, to: { x: 96, y: 84, w: 370, h: 520 } } : m))
+  }, [morph])
+  useEffect(() => {
+    if (!morph || morph.dir !== 'open') return
+    let raf = 0
+    let tries = 0
+    const find = () => {
+      const im = canvas.current && canvas.current.querySelector('.layer .personpg .p-photo img')
+      if (im && im.complete && im.naturalWidth) {
+        const src = im.src
+        const pre = new Image()
+        pre.src = src
+        pre.decode().catch(() => {}).then(() => setMorph((m) => (m && m.dir === 'open' ? { ...m, src } : m)))
+      } else if (tries++ < 300) raf = requestAnimationFrame(find)
+    }
+    raf = requestAnimationFrame(find)
+    return () => cancelAnimationFrame(raf)
+  }, [morph && morph.dir])
+  const morphEnd = () => {
+    const m = morphRef.current
+    if (m && m.face) m.face.classList.remove('morph-src')
+    document.querySelectorAll('.morph-src').forEach((el) => el.classList.remove('morph-src'))
+    setMorph(null)
+  }
+
   const top = stack.length - 1
   const topE = stack[top]
   const transient = topE.name === 'details' && topE.phase !== 'open'
@@ -217,7 +300,7 @@ export default function App() {
           const hideLogo = fly && fly.dir === 'open' && (fly.logo || fly.logoText) && i === top - 1 && topE.phase === 'opening'
           const hideLogoClose = fly && fly.dir === 'close' && (fly.logo || fly.logoText) && i === top - 1
           return (
-            <div key={e.uid} className={'layer' + (visible ? '' : ' hidden') + (e.leaving ? ' leaving' : '') + (topE.leaving && i === top - 1 ? ' under-leaving' : '') + (hideLogo || hideLogoClose ? ' logo-held' : '') + (logoIn && i === top ? ' logo-in' : '')} style={{ zIndex: 10 + i * 10 }}>
+            <div key={e.uid} className={'layer' + (visible ? '' : ' hidden') + (e.leaving ? ' leaving' : '') + (topE.leaving && i === top - 1 ? ' under-leaving' : '') + (morph && morph.dir === 'open' && e.name === 'person' ? ' morphing' : '') + (morph && morph.dir === 'close' && e.name === 'person' ? ' morphing' : '') + (hideLogo || hideLogoClose ? ' logo-held' : '') + (logoIn && i === top ? ' logo-in' : '')} style={{ zIndex: 10 + i * 10 }}>
               {e.name === 'menu' && <MenuHome {...p} />}
               {e.name === 'browse' && <Browse {...p} />}
               {e.name === 'placeholder' && <Placeholder {...p} />}
@@ -230,6 +313,7 @@ export default function App() {
             </div>
           )
         })}
+        {morph && (morph.to || morph.dir === 'open') && <Morph key={morph.dir + morph.from.x + ':' + morph.from.y} m={morph} onEnd={morphEnd} />}
         <Greeting />
         {fly && <Fly key={fly.uid + fly.dir} fly={fly} onEnd={flyEnd} />}
       </div>
