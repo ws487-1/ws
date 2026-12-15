@@ -16,6 +16,7 @@ import Person from './screens/Person.jsx'
 import Greeting, { greetingEnabled } from './Greeting.jsx'
 import { useSettings } from './settings.js'
 import Details from './screens/Details.jsx'
+import Episodes from './screens/Episodes.jsx'
 import SourcePicker from './screens/SourcePicker.jsx'
 import PlayerOverlay from './screens/PlayerOverlay.jsx'
 import { img } from './api.js'
@@ -74,7 +75,8 @@ function Fly({ fly, onEnd }) {
   }, [])
   useEffect(() => {
     if (!go) return
-    const t = setTimeout(() => end.current(), fly.dir === 'open' ? SHADE_DELAY + SHADE_MS + 30 : CLOSE_DELAY + FLY_MS + 20)
+    // close: keep the fly until its carried logo has fully faded in (450 + 300ms), so the hand-off never restarts the fade
+    const t = setTimeout(() => end.current(), fly.dir === 'open' ? SHADE_DELAY + SHADE_MS + 30 : Math.max(CLOSE_DELAY + FLY_MS + 20, (fly.logo || fly.logoText) ? 790 : 0))
     return () => clearTimeout(t)
   }, [go])
   const delay = fly.dir === 'close' ? CLOSE_DELAY : 0
@@ -244,10 +246,7 @@ export default function App() {
     } else {
       setStack((st) => st.filter((e) => e.uid !== f.uid))
       setFly(null)
-      if (f.logo || f.logoText) {
-        setLogoIn(true)
-        setTimeout(() => setLogoIn(false), 420)
-      }
+      // The fly's logo is already fully faded in by now; Home's own logo is simply shown (no second fade from 0).
     }
   }
 
@@ -310,6 +309,7 @@ export default function App() {
               {e.name === 'search' && <Search {...p} />}
               {e.name === 'person' && <Person {...p} />}
               {e.name === 'details' && <Details {...p} />}
+              {e.name === 'episodes' && <Episodes {...p} />}
               {e.name === 'sources' && <SourcePicker {...p} />}
               {e.name === 'player' && <PlayerOverlay {...p} />}
             </div>

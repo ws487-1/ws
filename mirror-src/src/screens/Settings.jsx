@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRemote, clamp } from '../remote.js'
 import { useSettings, setSetting } from '../settings.js'
-import { SETS, play } from '../sound.js'
+import { play } from '../sound.js'
 import { clearSaved, clearRecent } from '../library.js'
 
 const VOL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
@@ -19,13 +19,9 @@ export default function Settings({ active, nav }) {
   const [draft, setDraft] = useState('')
   const [nk, setNk] = useState(0)
   const [cleared, setCleared] = useState('')
-  const setIds = Object.keys(SETS)
   const rows = [
     { id: 'sounds', label: 'Sounds', value: s.sounds ? 'On' : 'Off' },
     { id: 'volume', label: 'Volume', value: Math.round(s.volume * 100) + '%', bar: s.volume },
-    { id: 'set', label: 'Sound set', value: SETS[s.soundSet] || 'Deep' },
-    { id: 'audition', label: 'Try the sound sets', value: '' },
-    { id: 'greeting', label: 'Greeting', value: s.greeting ? 'On' : 'Off' },
     { id: 'outline', label: 'Outline highlight on posters and cast', value: s.outline ? 'On' : 'Off' },
     { id: 'name', label: 'Your name', value: s.name },
     { id: 'clear', label: 'Clear Library and recent searches', value: cleared },
@@ -34,16 +30,10 @@ export default function Settings({ active, nav }) {
   const change = (dx) => {
     const r = rows[i].id
     if (r === 'sounds') setSetting('sounds', !s.sounds)
-    if (r === 'greeting') setSetting('greeting', !s.greeting)
     if (r === 'outline') setSetting('outline', !s.outline)
     if (r === 'volume') {
       const k = VOL_STEPS.indexOf(VOL_STEPS.reduce((a, b) => (Math.abs(b - s.volume) < Math.abs(a - s.volume) ? b : a)))
       setSetting('volume', VOL_STEPS[clamp(k + dx, 0, VOL_STEPS.length - 1)])
-      setTimeout(() => play('select', { force: true }), 0)
-    }
-    if (r === 'set') {
-      const k = Math.max(0, setIds.indexOf(s.soundSet))
-      setSetting('soundSet', setIds[(k + dx + setIds.length) % setIds.length])
       setTimeout(() => play('select', { force: true }), 0)
     }
   }
@@ -74,7 +64,6 @@ export default function Settings({ active, nav }) {
     if (k === 'left' || k === 'right') return change(k === 'left' ? -1 : 1)
     if (k === 'ok') {
       const r = rows[i].id
-      if (r === 'audition') return window.location.assign(import.meta.env.BASE_URL + 'sounds.html')
       if (r === 'name') { setDraft(s.name); setNk(0); return setEditing(true) }
       if (r === 'clear') { clearSaved(); clearRecent(); setCleared('Cleared'); setTimeout(() => setCleared(''), 2000); return }
       if (r !== 'volume' && r !== 'credits') change(1)

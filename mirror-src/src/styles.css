@@ -463,3 +463,55 @@ img.fade.fast { transition-duration: .12s; }
 .ml-info .meta { font-size: 22px; color: var(--ink80); margin-bottom: 10px; }
 .ml-info .overview { font-size: 22px; color: var(--ink80); }
 @keyframes mlIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ================= Round 7 ================= */
+/* (1) Episode selector as its own screen: standard screen fade in, and the leaving fade out on Back. */
+.episodes-screen.details.screen { animation: screenIn .45s var(--ease) both; }
+.episodes-screen .bg-full { filter: blur(24px); transform: scale(1.06); }
+.episodes-screen .dt-shade::after { opacity: 1; }
+
+/* (2) Soft left-edge fade on horizontal rails once they are scrolled, matching the right-edge fade. */
+.rail { transition: none; }
+.rail.scrolled { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.p-row .rail.scrolled { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.cast-rail.scrolled { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ml-rail.scrolled { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 90%, transparent); }
+
+/* (4) Cast focus glow: much subtler and contained. */
+.face.focus { box-shadow: 0 6px 14px 0 rgba(255, 255, 255, .10), 0 2px 5px rgba(255, 255, 255, .06); }
+
+/* (5) Morph crop matches the cast photo and the portrait (both object-fit: cover, centred). */
+.morph img { object-position: center center; }
+.morph { background: transparent; }
+
+/* (7) Home posters: unfocused dimmed only 10%, focused expands very slightly, posters a little bigger. */
+.menu-home .poster { flex-basis: 132px; width: 132px; height: 198px; filter: brightness(.9); }
+.menu-home .poster.lit { transform: scale(1.04); filter: brightness(1.06); }
+.menu-home .rail-in { gap: 24px; }
+.menu-home .row { height: 292px !important; }
+.menu-home .rows { top: 772px; }
+
+/* (8) Details elements appear faster after the expand lands. */
+.details.ph-open .hero > * { animation-duration: .18s; }
+.details.ph-open .hero > *:nth-child(2) { animation-delay: 25ms; }
+.details.ph-open .hero > *:nth-child(3) { animation-delay: 50ms; }
+.details.ph-open .hero > *:nth-child(4) { animation-delay: 75ms; }
+.details.ph-open .hero > *:nth-child(5) { animation-delay: 100ms; }
+.details.ph-open .hero > *:nth-child(6) { animation-delay: 125ms; }
+.details.ph-open .pagebar { animation-duration: .18s; animation-delay: 110ms; }
+
+/* (8) Return: the opening element animation reversed (rise in -> sink out), staggered in reverse order,
+   playing while the backdrop un-expands. */
+.details.ph-closing .hero > *, .details.ph-closing .pagebar,
+.details.ph-closing .cast-pg > *, .details.ph-closing .more-pg > *, .details.ph-closing .eps-pg > * { animation: sinkOut .2s ease both; }
+.details.ph-closing .pagebar { animation-delay: 0ms; }
+.details.ph-closing .hero > *:nth-child(6) { animation-delay: 0ms; }
+.details.ph-closing .hero > *:nth-child(5) { animation-delay: 25ms; }
+.details.ph-closing .hero > *:nth-child(4) { animation-delay: 50ms; }
+.details.ph-closing .hero > *:nth-child(3) { animation-delay: 75ms; }
+.details.ph-closing .hero > *:nth-child(2) { animation-delay: 100ms; }
+.details.ph-closing .hero > *:nth-child(1) { animation-delay: 125ms; }
+
+/* (8) Shadow pop: the closing Details' full-screen shade stayed opaque outside the shrinking backdrop and vanished in
+   one frame when Details was removed. Fade it out while the backdrop un-expands instead. */
+.details.ph-closing .dt-shade.dt-c { opacity: 0; transition: opacity .3s ease; }

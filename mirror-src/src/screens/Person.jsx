@@ -48,15 +48,13 @@ export default function Person({ id, seed, active, nav }) {
       {items.length > 0 && (
         <div className="p-rows">
           <div className="row p-row on">
-            <div className="row-label"><span>Movies &amp; series</span><span className="count">{c + 1} / {items.length}</span></div>
-            <div className="rail">
+            <div className={"rail" + (Math.max(0, c - 5) > 0 ? " scrolled" : "")}>
               <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, c - 5) * STEP + 'px)' }}>
                 {items.map((it, ci) => Math.abs(ci - c) > 16 ? (
                   <div key={it.type + it.id} className="p-cell" />
                 ) : (
                   <div key={it.type + it.id} ref={(el) => (els.current[it.type + it.id] = el)} className="p-cell">
                     <Poster it={it} lit={ci === c} focus={ci === c} near={Math.abs(ci - c) <= 12} />
-                    <div className="p-role">{it.role}</div>
                   </div>
                 ))}
               </div>

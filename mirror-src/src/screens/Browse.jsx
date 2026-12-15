@@ -147,7 +147,7 @@ export default function Browse({ section, active, nav, start }) {
               <span>{r.label} / {r.title}</span>
               {ri === row && r.items && <span className="count">{col + 1} / {r.items.length}{r.page < r.totalPages ? '+' : ''}</span>}
             </div>
-            <div className="rail">
+            <div className={"rail" + (Math.max(0, (ri === row ? col : cols[ri]) - 4) > 0 ? " scrolled" : "")}>
               <div className="rail-in" style={{ transform: 'translateX(' + -Math.max(0, (ri === row ? col : cols[ri]) - 4) * POSTER_STEP + 'px)' }}>
                 {(r.items || []).map((it, ci) => (
                   <Poster key={it.type + it.id} it={it} focus={ri === row && ci === col} lit={ri === row && ci === col} near={Math.abs(ci - (ri === row ? col : cols[ri])) <= 14 && Math.abs(ri - row) <= 1} />

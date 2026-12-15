@@ -11,11 +11,12 @@ import { Crossfade } from './ui.jsx'
 export const greetingText = (name, h = new Date().getHours()) =>
   (h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + (name || 'Will') + '.'
 
-export const greetingEnabled = () => !!getSettings().greeting
+// Round 7: the greeting always plays on every load / refresh (a stored 'Greeting: Off' no longer hides it).
+export const greetingEnabled = () => true
 
 export default function Greeting({ onReveal, onDone }) {
   const s = getSettings()
-  const [state, setState] = useState(() => (s.greeting ? 'in' : 'done'))
+  const [state, setState] = useState('in')
   const first = peekBrowse('movie')?.[0]?.items?.[0]
   const [bg, setBg] = useState(first ? first.backdrop : null)
   const [ready, setReady] = useState(false)
@@ -51,9 +52,6 @@ export default function Greeting({ onReveal, onDone }) {
     const t2 = setTimeout(() => { setState('done'); onDone && onDone() }, 1000)
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [state])
-  useEffect(() => {
-    if (!s.greeting) { onReveal && onReveal(); onDone && onDone() }
-  }, [])
   if (state === 'done') return null
   return (
     <div className={'greeting ' + state + (ready ? ' ready' : '')}>

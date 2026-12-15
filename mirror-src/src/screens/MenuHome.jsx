@@ -8,7 +8,7 @@ import { img } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
 import { ArtCard, Crossfade, Clock, Loading, Poster, useWarm } from '../ui.jsx'
 
-const POSTER_STEP = 144
+const POSTER_STEP = 156
 const FEATURED = 6 // the card cycles through this many items while the menu has focus
 
 const MENU = [
@@ -57,7 +57,8 @@ export default function MenuHome({ active, nav, greet = 'done' }) {
     if (!inRail) {
       if (k === 'up') { setSel((s) => clamp(s - 1, 0, MENU.length - 1)); setFeat(0) }
       if (k === 'down') { setSel((s) => clamp(s + 1, 0, MENU.length - 1)); setFeat(0) }
-      if (k === 'right') { setCol(clamp(feat % Math.min(FEATURED, items.length), 0, items.length - 1)); setInRail(true) }
+      // Left or Right from a menu button moves focus to the poster whose backdrop is featured.
+      if (k === 'right' || k === 'left') { setCol(clamp(feat % Math.min(FEATURED, items.length), 0, items.length - 1)); setInRail(true) }
       if (k === 'ok') {
         if (m.id === 'movie' || m.id === 'tv') nav.push({ name: 'browse', section: m.id, start: shown, fromMenu: !inRail })
         else if (m.id === 'search') nav.push({ name: 'search' })
@@ -96,7 +97,7 @@ export default function MenuHome({ active, nav, greet = 'done' }) {
             <span>{m.id === 'movie' || m.id === 'tv' ? (rowDef.label === 'Mirror' ? m.label : rowDef.label) + ' / ' + rowDef.title + ' this week' : ''}</span>
             {inRail && <span className="count">{col + 1} / {items.length}</span>}
           </div>
-          <div className="rail">
+          <div className={"rail" + ((inRail ? Math.max(0, col - 4) : 0) > 0 ? " scrolled" : "")}>
             <div className="rail-in" style={{ transform: 'translateX(' + -(inRail ? Math.max(0, col - 4) : 0) * POSTER_STEP + 'px)' }}>
               {items.map((it, ci) => (
                 <Poster key={it.type + it.id} it={it} focus={inRail && ci === col} lit={it === shown} near={Math.abs(ci - (inRail ? col : 0)) <= 14} />
