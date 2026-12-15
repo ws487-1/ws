@@ -208,7 +208,7 @@ export default function App() {
         if (!top.hero?.src) return setStack((st) => st.filter((e) => e.uid !== top.uid))
         // Refresh the landing rect and logo from the card underneath, in case Home's featured item moved on.
         const under = canvas.current.querySelectorAll('.layer')[s.length - 2]
-        const card = under && under.querySelector('.home-art')
+        const card = under && (under.querySelector('.home-art') || under.querySelector('.ml-stage'))
         let to = top.hero.rect
         let lg = { logo: top.hero.logo, logoText: top.hero.logoText }
         if (card && top.hero.card) { to = rectOf(card); lg = cardLogo(card) }

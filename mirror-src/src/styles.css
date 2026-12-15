@@ -515,3 +515,8 @@ img.fade.fast { transition-duration: .12s; }
 /* (8) Shadow pop: the closing Details' full-screen shade stayed opaque outside the shrinking backdrop and vanished in
    one frame when Details was removed. Fade it out while the backdrop un-expands instead. */
 .details.ph-closing .dt-shade.dt-c { opacity: 0; transition: opacity .3s ease; }
+
+/* ---------- Round 7 group 2: More like this backdrop = Home card behaviour ---------- */
+/* Logo scaled with the backdrop: geometric mean of the width ratio (1728/1296) and height ratio (540/680) = 1.029. */
+.ml-stage .ml-art-logo { left: 29px; bottom: 25px; max-width: 309px; max-height: 107px; }
+.ml-stage .ml-art-logo-text { left: 29px; bottom: 25px; max-width: 535px; font-size: 45px; }

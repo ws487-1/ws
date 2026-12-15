@@ -10,21 +10,43 @@ import { getDetails, moreLikeFallback, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
 import { Crossfade, FadeImg, Img, LateLogo, Loading, runtimeText } from '../ui.jsx'
 import { useLibrary, toggleSaved } from '../library.js'
-import { getLogo } from '../api.js'
+import { getLogo, peekLogo } from '../api.js'
 
 const ML_STEP = 176
 
-// Logo art of the focused More like this title (falls back to its title text).
-function MoreLogo({ it }) {
-  const [logo, setLogo] = useState(null)
+// Round 7 group 2: the More like this backdrop behaves like the Home card: only the logo art, bottom left,
+// sized and placed like the Home logo scaled to this backdrop, with the same late-logo fade when flicking.
+function MoreStage({ it, stageRef }) {
+  const src = img(it.backdrop)
+  const [ready, setReady] = useState(null)
+  const key = it.type + ':' + it.id
+  const [logo, setLogo] = useState(() => peekLogo(it) ?? null)
+  const [logoDone, setLogoDone] = useState(() => peekLogo(it) !== undefined)
+  const [logoBad, setLogoBad] = useState(false)
+  const cachedAtMount = useRef(peekLogo(it) !== undefined)
   useEffect(() => {
+    const q = peekLogo(it)
+    setLogo(q ?? null)
+    setLogoDone(q !== undefined)
+    setLogoBad(false)
+    cachedAtMount.current = q !== undefined
+    if (q !== undefined) return
     let live = true
-    setLogo(null)
-    getLogo(it.type, it.id).then((l) => live && setLogo(l || '')).catch(() => live && setLogo(''))
+    getLogo(it.type, it.id).then((x) => { if (live) { setLogo(x); setLogoDone(true) } }).catch(() => live && setLogoDone(true))
     return () => { live = false }
-  }, [it.type, it.id])
-  if (logo === null) return null
-  return logo ? <img className="ml-logo" src={img(logo)} alt="" /> : <div className="ml-logo-text">{it.title}</div>
+  }, [key])
+  return (
+    <div className="ml-stage" ref={stageRef}>
+      <Crossfade className="ml-bg" src={src} onReady={setReady} />
+      <div className="art-shade" />
+      {!src && it.poster && <Img className="art-poster-fallback" src={img(it.poster)} />}
+      {logo && !logoBad ? (
+        <LateLogo key={key} className="art-logo ml-art-logo" instant={cachedAtMount.current} show={cachedAtMount.current || ready === src} src={img(logo)} alt={it.title} onError={() => setLogoBad(true)} />
+      ) : (!logo && logoDone) || logoBad ? (
+        <div className="art-title-fallback ml-art-logo-text">{it.title}</div>
+      ) : null}
+    </div>
+  )
 }
 
 const TABS_SHOWN = 8
@@ -48,6 +70,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
   const prog = type === 'tv' ? PROGRESS['tv:' + id] : null
   const [eps, setEps] = useState({}) // season number -> episodes
   const moreEls = useRef([])
+  const mlStage = useRef(null)
   const castEls = useRef([])
   const lib = useLibrary()
   const saved = lib.saved.some((x) => x.type === type && x.id === id)
@@ -131,7 +154,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
       const dx = k === 'left' ? -1 : 1
       setCols((c) => ({ ...c, [cur]: clamp(c[cur] + dx, 0, Math.max(0, lens[cur] - 1)) }))
     }
-    if (k === 'ok' && cur === 'more') nav.open(d.similar[cols.more], moreEls.current[cols.more])
+    if (k === 'ok' && cur === 'more') nav.open(d.similar[cols.more], mlStage.current || moreEls.current[cols.more])
     if (k === 'ok' && cur === 'cast' && d.cast[cols.cast]) nav.push({ name: 'person', id: d.cast[cols.cast].id, fromEl: castEls.current[cols.cast] })
   })
 
@@ -220,18 +243,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
               ))}
             </div>
           </div>
-          {d?.similar[cols.more] && (
-            <div className="ml-stage">
-              <Crossfade className="ml-bg" src={img(d.similar[cols.more].backdrop)} />
-              <div className="ml-shade" />
-              <MoreLogo it={d.similar[cols.more]} />
-              <div className="ml-info" key={d.similar[cols.more].type + d.similar[cols.more].id}>
-                <div className="ml-title">{d.similar[cols.more].title}</div>
-                <div className="meta">{[d.similar[cols.more].year, d.similar[cols.more].rating ? '★ ' + d.similar[cols.more].rating.toFixed(1) : '', (d.similar[cols.more].genres || []).slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</div>
-                <p className="overview clamp2">{d.similar[cols.more].overview}</p>
-              </div>
-            </div>
-          )}
+          {d?.similar[cols.more] && <MoreStage it={d.similar[cols.more]} stageRef={mlStage} />}
         </section>
       </div>
 
