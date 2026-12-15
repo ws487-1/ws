@@ -11,16 +11,35 @@ import { ArtCard, Crossfade, Clock, Loading, Poster, useWarm } from '../ui.jsx'
 const POSTER_STEP = 156
 const FEATURED = 6 // the card cycles through this many items while the menu has focus
 
+// Round 7 group 3 (navigation option 2): Home, Explore, Search, Library, Settings.
 const MENU = [
-  { id: 'movie', label: 'Movies', preview: 'movie' },
-  { id: 'tv', label: 'TV', preview: 'tv' },
-  { id: 'search', label: 'Search', preview: 'all' },
-  { id: 'saved', label: 'Library', preview: 'all' },
-  { id: 'settings', label: 'Settings', preview: 'all' },
+  { id: 'home', label: 'Home' },
+  { id: 'explore', label: 'Explore' },
+  { id: 'search', label: 'Search' },
+  { id: 'saved', label: 'Library' },
+  { id: 'settings', label: 'Settings' },
 ]
 
+// Home's row: trending movies and series this week, interleaved (movie, series, movie, series...).
+function mixHome(movie, tv) {
+  const a = movie?.[0]?.items || []
+  const b = tv?.[0]?.items || []
+  const out = []
+  const seen = new Set()
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    for (const it of [a[i], b[i]]) {
+      if (!it) continue
+      const k = it.type + it.id
+      if (seen.has(k)) continue
+      seen.add(k)
+      out.push(it)
+    }
+  }
+  return out
+}
+
 export default function MenuHome({ active, nav, greet = 'done' }) {
-  const [data, setData] = useState(() => (peekBrowse('movie') && peekBrowse('tv') && peekBrowse('all') ? { movie: peekBrowse('movie'), tv: peekBrowse('tv'), all: peekBrowse('all') } : null))
+  const [data, setData] = useState(() => (peekBrowse('movie') && peekBrowse('tv') && peekBrowse('all') ? { movie: peekBrowse('movie'), tv: peekBrowse('tv'), all: peekBrowse('all'), home: mixHome(peekBrowse('movie'), peekBrowse('tv')) } : null))
   const [error, setError] = useState('')
   const [sel, setSel] = useState(0)
   const [inRail, setInRail] = useState(false)
@@ -31,7 +50,7 @@ export default function MenuHome({ active, nav, greet = 'done' }) {
   const load = () => {
     setError('')
     Promise.all([getBrowse('movie'), getBrowse('tv'), getBrowse('all')])
-      .then(([movie, tv, all]) => setData({ movie, tv, all }))
+      .then(([movie, tv, all]) => setData({ movie, tv, all, home: mixHome(movie, tv) }))
       .catch((e) => setError(String(e.message || e)))
   }
   useEffect(() => {
@@ -39,8 +58,8 @@ export default function MenuHome({ active, nav, greet = 'done' }) {
   }, [])
 
   const m = MENU[sel]
-  const rowDef = data?.[m.preview][0]
-  const items = rowDef?.items
+  // Home's backdrop and posters belong to Home: moving over the menu buttons never changes them.
+  const items = data?.home
   const shown = items && (inRail ? items[col] : items[feat % Math.min(FEATURED, items.length)])
   useWarm(items, inRail ? col : feat)
 
@@ -55,12 +74,13 @@ export default function MenuHome({ active, nav, greet = 'done' }) {
   useRemote(active, (k) => {
     if (!data) return k === 'ok' && load()
     if (!inRail) {
-      if (k === 'up') { setSel((s) => clamp(s - 1, 0, MENU.length - 1)); setFeat(0) }
-      if (k === 'down') { setSel((s) => clamp(s + 1, 0, MENU.length - 1)); setFeat(0) }
+      if (k === 'up') setSel((s) => clamp(s - 1, 0, MENU.length - 1))
+      if (k === 'down') setSel((s) => clamp(s + 1, 0, MENU.length - 1))
       // Left or Right from a menu button moves focus to the poster whose backdrop is featured.
       if (k === 'right' || k === 'left') { setCol(clamp(feat % Math.min(FEATURED, items.length), 0, items.length - 1)); setInRail(true) }
       if (k === 'ok') {
-        if (m.id === 'movie' || m.id === 'tv') nav.push({ name: 'browse', section: m.id, start: shown, fromMenu: !inRail })
+        if (m.id === 'home') { setCol(clamp(feat % Math.min(FEATURED, items.length), 0, items.length - 1)); setInRail(true) }
+        else if (m.id === 'explore') nav.push({ name: 'browse', section: 'explore' })
         else if (m.id === 'search') nav.push({ name: 'search' })
         else if (m.id === 'saved') nav.push({ name: 'browse', section: 'saved' })
         else nav.push({ name: 'settings' })
@@ -94,7 +114,7 @@ export default function MenuHome({ active, nav, greet = 'done' }) {
       <div className="rows">
         <div className="row on" style={{ height: 270 }}>
           <div className="row-label">
-            <span>{m.id === 'movie' || m.id === 'tv' ? (rowDef.label === 'Mirror' ? m.label : rowDef.label) + ' / ' + rowDef.title + ' this week' : ''}</span>
+            <span>Trending this week · Movies &amp; series</span>
             {inRail && <span className="count">{col + 1} / {items.length}</span>}
           </div>
           <div className={"rail" + ((inRail ? Math.max(0, col - 4) : 0) > 0 ? " scrolled" : "")}>

@@ -10,12 +10,12 @@ import { useLibrary } from '../library.js'
 
 const POSTER_STEP = 144 // 120 wide + 24 gap
 const ROW_H = 270
-const LABEL = { movie: 'Movies', tv: 'TV', saved: 'Library' }
+const LABEL = { movie: 'Movies', tv: 'TV', saved: 'Library', explore: 'Explore' }
 
 export default function Browse({ section, active, nav, start }) {
   const lib = useLibrary()
   const savedMode = section === 'saved'
-  const defs = useRef(savedMode ? [{ id: 'saved', title: 'Your list' }] : catalogRows(section)).current
+  const defs = useRef(savedMode ? [{ id: 'saved', title: 'Your list' }] : section === 'explore' ? [...catalogRows('movie').map((d) => ({ ...d, id: 'm-' + d.id, group: 'Movies' })), ...catalogRows('tv').map((d) => ({ ...d, id: 't-' + d.id, group: 'Series' }))] : catalogRows(section)).current
   const [data, setData] = useState({}) // row index -> { items, page, totalPages, loading }
   const [row, setRow] = useState(0)
   const [cols, setCols] = useState(() => defs.map(() => 0))
@@ -24,7 +24,7 @@ export default function Browse({ section, active, nav, start }) {
   const pending = useRef(new Set())
   const [, setFailed] = useState(0)
 
-  const rows = defs.map((d, i) => ({ ...d, label: LABEL[section], ...(savedMode ? { items: lib.saved } : data[i] || { items: null }) }))
+  const rows = defs.map((d, i) => ({ ...d, label: d.group || LABEL[section], ...(savedMode ? { items: lib.saved } : data[i] || { items: null }) }))
 
   const loadRow = (i, page = 1) => {
     if (savedMode || i < 0 || i >= defs.length) return
