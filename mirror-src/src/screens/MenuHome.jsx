@@ -15,11 +15,11 @@ const MENU = [
   { id: 'movie', label: 'Movies', preview: 'movie' },
   { id: 'tv', label: 'TV', preview: 'tv' },
   { id: 'search', label: 'Search', preview: 'all' },
-  { id: 'saved', label: 'Saved', preview: 'all' },
+  { id: 'saved', label: 'Library', preview: 'all' },
   { id: 'settings', label: 'Settings', preview: 'all' },
 ]
 
-export default function MenuHome({ active, nav }) {
+export default function MenuHome({ active, nav, greet = 'done' }) {
   const [data, setData] = useState(() => (peekBrowse('movie') && peekBrowse('tv') && peekBrowse('all') ? { movie: peekBrowse('movie'), tv: peekBrowse('tv'), all: peekBrowse('all') } : null))
   const [error, setError] = useState('')
   const [sel, setSel] = useState(0)
@@ -46,10 +46,11 @@ export default function MenuHome({ active, nav }) {
 
   // Slowly cycle the featured artwork while the menu has focus.
   useEffect(() => {
-    if (inRail || !items) return
+    // The rotation only starts once the greeting (and the fade into Home) has finished.
+    if (inRail || !items || greet !== 'done') return
     const t = setInterval(() => setFeat((f) => f + 1), 14000)
     return () => clearInterval(t)
-  }, [inRail, sel, !!items])
+  }, [inRail, sel, !!items, greet])
 
   useRemote(active, (k) => {
     if (!data) return k === 'ok' && load()
@@ -74,7 +75,7 @@ export default function MenuHome({ active, nav }) {
   if (!data) return <div className="screen"><Loading error={error} onRetry={load} /></div>
 
   return (
-    <div className="screen home menu-home">
+    <div className={"screen home menu-home greet-" + greet}>
       <Crossfade className="bg-blur" src={img(shown.backdrop)} />
       <div className="bg-shade" />
 

@@ -28,7 +28,7 @@ export default function Settings({ active, nav }) {
     { id: 'greeting', label: 'Greeting', value: s.greeting ? 'On' : 'Off' },
     { id: 'outline', label: 'Outline highlight on posters and cast', value: s.outline ? 'On' : 'Off' },
     { id: 'name', label: 'Your name', value: s.name },
-    { id: 'clear', label: 'Clear saved titles and recent searches', value: cleared },
+    { id: 'clear', label: 'Clear Library and recent searches', value: cleared },
     { id: 'credits', label: 'Credits', value: '' },
   ]
   const change = (dx) => {

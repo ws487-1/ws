@@ -150,7 +150,7 @@ function certification(d, type) {
 }
 
 export async function getDetails(type, id) {
-  const append = type === 'movie' ? 'credits,images,similar,release_dates' : 'credits,images,similar,content_ratings'
+  const append = type === 'movie' ? 'credits,images,recommendations,similar,release_dates' : 'credits,images,recommendations,similar,content_ratings'
   const d = await tmdb('/' + type + '/' + id, { append_to_response: append, include_image_language: 'en,null' })
   const logos = (d.images?.logos || []).filter((l) => l.file_path && !l.file_path.endsWith('.svg'))
   logos.sort((a, b) => (b.iso_639_1 === 'en') - (a.iso_639_1 === 'en') || b.vote_average - a.vote_average)
@@ -161,6 +161,7 @@ export async function getDetails(type, id) {
   return {
     ...normalize(d, type),
     genres: (d.genres || []).map((g) => g.name),
+    genreIds: (d.genres || []).map((g) => g.id),
     tagline: d.tagline || '',
     runtime: type === 'movie' ? d.runtime || 0 : d.episode_run_time?.[0] || 0,
     cert: certification(d, type),
@@ -168,12 +169,76 @@ export async function getDetails(type, id) {
     cast: cast.map((c) => ({ id: c.id, name: c.name, role: c.character, photo: c.profile_path })),
     directors: type === 'movie' ? uniq(crew.filter((c) => c.job === 'Director').map((c) => c.name)) : (d.created_by || []).map((c) => c.name),
     writers: uniq(crew.filter((c) => c.department === 'Writing').map((c) => c.name)).slice(0, 3),
-    similar: (d.similar?.results || []).filter((x) => x.backdrop_path && x.poster_path).slice(0, 12).map((x) => normalize(x, type)),
+    similar: pickMoreLike(d, type),
     seasons: seasons.length ? seasons : d.seasons || [],
     seasonCount: d.number_of_seasons || 0,
     lastYear: year(d.last_air_date),
     status: d.status || '',
     language: d.spoken_languages?.[0]?.english_name || '',
+  }
+}
+
+// More like this (round 6, point 7).
+// TMDB /similar is keyword/genre matching and is dominated by obscure titles (e.g. Infinity War -> Starcrash, Go! Go! Ackman),
+// which is what this row used to show. /recommendations is built from user behaviour and is far better, so it comes first;
+// /similar is only a fallback. Candidates are filtered (artwork required, enough votes), scored by source rank, shared
+// genres, rating and popularity, de-duplicated, and topped up with genre discovery if still short.
+const withGenres = (n) => { (genreNames ||= genres()).then((g) => { n.genres = n.genreIds.map((id) => g[id]).filter(Boolean).slice(0, 3) }).catch(() => {}); return n }
+let genreNames = null
+const MORE_N = 16
+const BAD_TV_GENRES = [10767, 10763, 10764, 10766, 10762] // talk, news, reality, soap, kids
+function pickMoreLike(d, type) {
+  const mine = new Set((d.genres || []).map((g) => g.id))
+  const mineAnim = mine.has(16) || mine.has(10762)
+  const recs = d.recommendations?.results || []
+  const sims = d.similar?.results || []
+  const minVotes = type === 'movie' ? 300 : 80
+  const pool = new Map()
+  const add = (x, source, rank) => {
+    if (!x || x.id === d.id || !x.backdrop_path || !x.poster_path) return
+    const k = x.id
+    const prev = pool.get(k)
+    if (prev) { if (source === 'rec' && prev.source !== 'rec') { prev.source = 'rec'; prev.rank = rank } return }
+    pool.set(k, { x, source, rank })
+  }
+  recs.forEach((x, i) => add(x, 'rec', i))
+  sims.forEach((x, i) => add(x, 'sim', i))
+  const score = ({ x, source, rank }) => {
+    const g = x.genre_ids || []
+    const shared = g.filter((id) => mine.has(id)).length
+    const overlap = mine.size ? shared / mine.size : 0
+    let s = source === 'rec' ? 3.2 - Math.min(rank, 20) * 0.06 : 0.6 - Math.min(rank, 20) * 0.02
+    s += overlap * 1.6
+    s += Math.log10(1 + (x.vote_count || 0)) * 0.35
+    s += Math.log10(1 + (x.popularity || 0)) * 0.25
+    s += Math.max(0, (x.vote_average || 0) - 5) * 0.12
+    if (type === 'tv' && g.some((id) => BAD_TV_GENRES.includes(id))) s -= 3
+    // Cartoons only belong next to cartoons.
+    if (!mineAnim && (g.includes(16) || g.includes(10762))) s -= 2.5
+    return s
+  }
+  const all = [...pool.values()]
+  const ok = (c, votes) => (c.x.vote_count || 0) >= votes && (c.x.vote_average || 0) >= 5
+  let chosen = all.filter((c) => ok(c, minVotes))
+  if (chosen.length < 8) chosen = all.filter((c) => ok(c, Math.round(minVotes / 4)))
+  if (chosen.length < 6) chosen = all.filter((c) => (c.x.vote_count || 0) >= 10)
+  chosen.sort((a, b) => score(b) - score(a))
+  return chosen.slice(0, MORE_N).map((c) => withGenres(normalize(c.x, type)))
+}
+
+// If the combined list is short (niche titles), top up with popular titles sharing the main genre.
+export async function moreLikeFallback(d, type, have) {
+  if (have.length >= 8) return have
+  const gid = (d.genreIds && d.genreIds[0]) || null
+  if (!gid) return have
+  try {
+    const r = await tmdb('/discover/' + type, { with_genres: gid, sort_by: 'popularity.desc', 'vote_count.gte': type === 'movie' ? 300 : 80 })
+    const seen = new Set(have.map((h) => h.id).concat([d.id]))
+    const anim = (d.genreIds || []).includes(16)
+  const extra = (r.results || []).filter((x) => x.backdrop_path && x.poster_path && !seen.has(x.id) && (anim || !(x.genre_ids || []).includes(16))).map((x) => withGenres(normalize(x, type)))
+    return have.concat(extra).slice(0, MORE_N)
+  } catch {
+    return have
   }
 }
 

@@ -6,10 +6,26 @@
 // Play / OK on an episode opens the Sources page; choosing a source opens the player.
 // Episodes page: Up/Down = episode, Left/Right = season, OK = Sources, Back = overview.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { getDetails, getSeason, img, warm } from '../api.js'
+import { getDetails, moreLikeFallback, getSeason, img, warm } from '../api.js'
 import { useRemote, clamp } from '../remote.js'
 import { Crossfade, FadeImg, Img, LateLogo, Loading, runtimeText } from '../ui.jsx'
 import { useLibrary, toggleSaved } from '../library.js'
+import { getLogo } from '../api.js'
+
+const ML_STEP = 176
+
+// Logo art of the focused More like this title (falls back to its title text).
+function MoreLogo({ it }) {
+  const [logo, setLogo] = useState(null)
+  useEffect(() => {
+    let live = true
+    setLogo(null)
+    getLogo(it.type, it.id).then((l) => live && setLogo(l || '')).catch(() => live && setLogo(''))
+    return () => { live = false }
+  }, [it.type, it.id])
+  if (logo === null) return null
+  return logo ? <img className="ml-logo" src={img(logo)} alt="" /> : <div className="ml-logo-text">{it.title}</div>
+}
 
 const TABS_SHOWN = 8
 const PAGES_MOVIE = ['Overview', 'Cast & details', 'More like this']
@@ -38,7 +54,10 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
 
   const load = () => {
     setError('')
-    getDetails(type, id).then(setD).catch((e) => setError(String(e.message || e)))
+    getDetails(type, id).then((x) => {
+      setD(x)
+      if (x.similar.length < 8) moreLikeFallback(x, type, x.similar).then((list) => setD((cur) => (cur && cur.id === x.id ? { ...cur, similar: list } : cur)))
+    }).catch((e) => setError(String(e.message || e)))
   }
   useEffect(load, [type, id])
 
@@ -153,7 +172,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <div className="meta">
             {meta.join(' · ')}
             {d && d.rating > 0 && <span className="chip">TMDB {d.rating.toFixed(1)}</span>}
-            {saved && <span className="saved-mark">Saved</span>}
+            {saved && <span className="saved-mark">In Library</span>}
           </div>
           <div className="genres">{genres}</div>
           {d?.tagline && !tv && <div className="tagline">{d.tagline}</div>}
@@ -161,7 +180,7 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           <div className="tbtns">
             <div className={'tbtn' + (cur === 'actions' && cols.actions === 0 ? ' on' : '')}><span>{playLabel}</span></div>
             {tv && <div className={'tbtn' + (cur === 'actions' && cols.actions === 1 ? ' on' : '')}><span>Episodes</span></div>}
-            <div className={'tbtn' + (cur === 'actions' && cols.actions === (tv ? 2 : 1) ? ' on' : '')}><span>{saved ? 'Saved' : 'Save'}</span></div>
+            <div className={'tbtn' + (cur === 'actions' && cols.actions === (tv ? 2 : 1) ? ' on' : '')}><span>{saved ? 'In Library' : 'Save'}</span></div>
           </div>
 
         </section>
@@ -243,26 +262,31 @@ export default function Details({ type, id, seed, phase = 'open', active, nav })
           </div>
         </section>
 
-        {/* more like this */}
+        {/* more like this: a rail of portrait posters along the top, the focused title's backdrop below (Home-like) */}
         <section className="pg more-pg" style={{ top: (tv ? 3 : 2) * 1080 }}>
-          <div className="kicker">More like this</div>
-          <h2>{x.title}</h2>
-          <div className="more-rail">
-            <div className="more-in" style={{ transform: 'translateX(' + -Math.max(0, cols.more - 2) * 444 + 'px)' }}>
+          <div className="ml-head">
+            <div className="kicker">More like this</div>
+            <h2>{x.title}</h2>
+          </div>
+          <div className="ml-rail">
+            <div className="ml-in" style={{ transform: 'translateX(' + -Math.max(0, cols.more - 4) * ML_STEP + 'px)' }}>
               {d?.similar.map((s, i) => (
-                <div key={s.id} className="more-card">
-                  <div ref={(el) => (moreEls.current[i] = el)} className={'more-img focusable' + (cur === 'more' && i === cols.more ? ' focus' : '')}>
-                    <Img src={img(s.backdrop)} loading="lazy" />
-                  </div>
-                  <div className="more-title">{s.title}</div>
+                <div key={s.type + s.id} ref={(el) => (moreEls.current[i] = el)} className={'ml-poster poster focusable' + (cur === 'more' && i === cols.more ? ' lit focus' : '')}>
+                  <Img src={img(s.poster)} loading="lazy" />
                 </div>
               ))}
             </div>
           </div>
           {d?.similar[cols.more] && (
-            <div className="more-info">
-              <div className="meta">{[d.similar[cols.more].year, d.similar[cols.more].rating ? '★ ' + d.similar[cols.more].rating.toFixed(1) : ''].filter(Boolean).join(' · ')}</div>
-              <p className="overview clamp2">{d.similar[cols.more].overview}</p>
+            <div className="ml-stage">
+              <Crossfade className="ml-bg" src={img(d.similar[cols.more].backdrop)} />
+              <div className="ml-shade" />
+              <MoreLogo it={d.similar[cols.more]} />
+              <div className="ml-info" key={d.similar[cols.more].type + d.similar[cols.more].id}>
+                <div className="ml-title">{d.similar[cols.more].title}</div>
+                <div className="meta">{[d.similar[cols.more].year, d.similar[cols.more].rating ? '★ ' + d.similar[cols.more].rating.toFixed(1) : '', (d.similar[cols.more].genres || []).slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</div>
+                <p className="overview clamp2">{d.similar[cols.more].overview}</p>
+              </div>
             </div>
           )}
         </section>

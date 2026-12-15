@@ -10,7 +10,7 @@ import { useLibrary } from '../library.js'
 
 const POSTER_STEP = 144 // 120 wide + 24 gap
 const ROW_H = 270
-const LABEL = { movie: 'Movies', tv: 'TV', saved: 'Saved' }
+const LABEL = { movie: 'Movies', tv: 'TV', saved: 'Library' }
 
 export default function Browse({ section, active, nav, start }) {
   const lib = useLibrary()
@@ -118,7 +118,7 @@ export default function Browse({ section, active, nav, start }) {
   if (!item) {
     return (
       <div className="screen home empty-state">
-        <div className="center-note"><div>{savedMode ? 'Nothing saved yet' : 'Nothing here'}</div>{savedMode && <div className="sub">Use Save on a movie or series page.</div>}</div>
+        <div className="center-note"><div>{savedMode ? 'Your Library is empty' : 'Nothing here'}</div>{savedMode && <div className="sub">Use Save on a movie or series page.</div>}</div>
       </div>
     )
   }

@@ -13,7 +13,7 @@ import Settings from './screens/Settings.jsx'
 import { installKeySounds } from './sound.js'
 import Search from './screens/Search.jsx'
 import Person from './screens/Person.jsx'
-import Greeting from './Greeting.jsx'
+import Greeting, { greetingEnabled } from './Greeting.jsx'
 import { useSettings } from './settings.js'
 import Details from './screens/Details.jsx'
 import SourcePicker from './screens/SourcePicker.jsx'
@@ -147,6 +147,8 @@ export default function App() {
   }
 
   const [logoIn, setLogoIn] = useState(false)
+  // Greeting: 'hold' while the greeting is showing, 'reveal' once its text has gone (Home elements fade in), 'done' after.
+  const [greet, setGreet] = useState(() => (greetingEnabled() ? 'hold' : 'done'))
   const [morph, setMorph] = useState(null)
   const morphRef = useRef(morph)
   morphRef.current = morph
@@ -301,7 +303,7 @@ export default function App() {
           const hideLogoClose = fly && fly.dir === 'close' && (fly.logo || fly.logoText) && i === top - 1
           return (
             <div key={e.uid} className={'layer' + (visible ? '' : ' hidden') + (e.leaving ? ' leaving' : '') + (topE.leaving && i === top - 1 ? ' under-leaving' : '') + (morph && morph.dir === 'open' && e.name === 'person' ? ' morphing' : '') + (morph && morph.dir === 'close' && e.name === 'person' ? ' morphing' : '') + (hideLogo || hideLogoClose ? ' logo-held' : '') + (logoIn && i === top ? ' logo-in' : '')} style={{ zIndex: 10 + i * 10 }}>
-              {e.name === 'menu' && <MenuHome {...p} />}
+              {e.name === 'menu' && <MenuHome {...p} greet={greet} />}
               {e.name === 'browse' && <Browse {...p} />}
               {e.name === 'placeholder' && <Placeholder {...p} />}
               {e.name === 'settings' && <Settings {...p} />}
@@ -314,7 +316,7 @@ export default function App() {
           )
         })}
         {morph && (morph.to || morph.dir === 'open') && <Morph key={morph.dir + morph.from.x + ':' + morph.from.y} m={morph} onEnd={morphEnd} />}
-        <Greeting />
+        <Greeting onReveal={() => setGreet((g) => (g === 'hold' ? 'reveal' : g))} onDone={() => setGreet('done')} />
         {fly && <Fly key={fly.uid + fly.dir} fly={fly} onEnd={flyEnd} />}
       </div>
     </div>
