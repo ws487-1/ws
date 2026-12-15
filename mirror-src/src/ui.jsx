@@ -24,12 +24,25 @@ export function Crossfade({ src, className = '', onReady, instant }) {
   const latest = useRef(src)
   const shown = useRef(src)
   const n = useRef(0)
+  const layers0 = useRef(true)
   const ready = useRef(onReady)
   ready.current = onReady
   useEffect(() => {
     latest.current = src
     if (!src) return setLayers([])
-    if (shown.current === src) return
+    if (shown.current === src) {
+      // first image: it is shown straight away, so report it ready once it has loaded (the logo waits for this)
+      const first = layers0.current
+      if (first) {
+        layers0.current = false
+        const im0 = new Image()
+        im0.src = src
+        const ok = () => ready.current && ready.current(src)
+        if (im0.decode) im0.decode().then(ok, ok)
+        else ok()
+      }
+      return
+    }
     let live = true
     const im = new Image()
     im.src = src

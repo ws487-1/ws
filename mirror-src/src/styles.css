@@ -378,3 +378,30 @@ img.fade.fast { transition-duration: .12s; }
 .center-note .sub { color: var(--ink45); font-size: 22px; margin-top: 10px; }
 .saved-mark { color: var(--ink60); font-size: 20px; letter-spacing: .02em; }
 .saved-mark::before { content: '·'; margin-right: 12px; color: var(--ink45); }
+
+/* ================= Round 6 ================= */
+/* Leaving screens fade out over the screen below (quick, gentle), matching the screenIn fade used on entry. */
+.layer.leaving { animation: layerOut .28s ease both; pointer-events: none; }
+@keyframes layerOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Home card logo carried by the fly: fades out as the expand starts, fades back in as the shrink lands. */
+.fly .fly-logo { position: absolute; object-fit: contain; object-position: left bottom; display: block; filter: drop-shadow(0 4px 24px rgba(0,0,0,.6)); }
+.fly .fly-logo.art-title-fallback { filter: none; }
+.fly.open .fly-logo { animation: logoOut .3s ease both; }
+.fly.close .fly-logo { animation: logoInFly .3s ease 450ms both; }
+@keyframes logoOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes logoInFly { from { opacity: 0; } to { opacity: 1; } }
+.layer.logo-held .art-logo, .layer.logo-held .art-title-fallback { opacity: 0; transition: none; }
+.layer.logo-in .art-logo, .layer.logo-in .art-title-fallback { animation: logoOut .3s ease both reverse; }
+
+/* Close = open reversed: shades blend back with the same durations as the open (420ms), starting as the shrink starts. */
+.fly.close .fly-art.go { transition: opacity 420ms ease 250ms; }
+.fly.close .fly-shade.go { transition: opacity 420ms ease 250ms; }
+/* Details content leaves with the reverse of its entry (rise in -> sink out), quickly, before the image shrinks. */
+.details.ph-closing .dt-c { opacity: 1; transition: none; }
+.details.ph-closing .dt-shade.dt-c { opacity: 1; transition: none; }
+.details.ph-closing .hero > *, .details.ph-closing .pagebar { animation: sinkOut .24s ease both; }
+.details.ph-closing .cast-pg > *, .details.ph-closing .more-pg > *, .details.ph-closing .eps-pg > * { animation: sinkOut .24s ease both; }
+@keyframes sinkOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(14px); } }
+/* Replace: the new screen underneath is already fully painted, so the old screen fading out reveals it directly. */
+.layer.under-leaving > .screen { animation: none; }
